@@ -5,7 +5,14 @@ import android.app.AlarmManager
 import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.Context
+import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.MediaScannerConnection
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import java.io.File
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -233,6 +240,7 @@ class MainActivity : Activity() {
         val side = resources.displayMetrics.widthPixels - dp(32)
         val wrap = card()
         wrap.setPadding(dp(8), dp(8), dp(8), dp(8))
+        cal.onDay = { y, m, d -> go { dayView(Store.key(y, m, d)) } }
         wrap.addView(cal, LinearLayout.LayoutParams(-1, (side * 0.95f).toInt()))
         addView(wrap, lp(top = 12))
 
@@ -255,6 +263,12 @@ class MainActivity : Activity() {
         }
         addView(c, lp(top = 12))
         addView(btn("Rutinas", false) { go { routinesView() } }, lp(top = 12))
+        val row = LinearLayout(act)
+        val p1 = lp(0, -2, 0, 1f)
+        p1.rightMargin = dp(8)
+        row.addView(btn("Progreso", false) { go { progressView() } }, p1)
+        row.addView(btn("Exportar", false) { exportDialog() }, lp(0, -2, 0, 1f))
+        addView(row, lp(top = 10))
     }
 
     private fun startRoutine(r: Routine) {
@@ -268,6 +282,230 @@ class MainActivity : Activity() {
             return
         }
         go { sessionView(d) }
+    }
+
+
+    // ---------- detalle de un día ----------
+
+    private fun dayView(date: String): View = page(fmtDate(date), true) {
+        val log = Store.logs.firstOrNull { it.date == date }
+        if (log == null) {
+            addView(tv("Sin sesión este día.", 15f, Pal.MUTED), lp(top = 14))
+            if (Store.routines.none { it.exercises.isNotEmpty() }) {
+                addView(tv("Crea una rutina con ejercicios para poder registrarla.", 14f, Pal.MUTED), lp(top = 6))
+            }
+            for (r in Store.routines) {
+                if (r.exercises.isEmpty()) continue
+                addView(btn("Registrar: ${r.name}", false, 15f) {
+                    Store.createLog(date, r)
+                    render()
+                }, lp(top = 10))
+            }
+        } else {
+            addView(tv(log.name, 20f, Pal.TEXT, true), lp(top = 10))
+            addView(tv("${log.done()} de ${log.exs.size} ejercicios hechos", 14f, Pal.MUTED), lp(top = 2))
+            for ((i, el) in log.exs.withIndex()) {
+                val c = card()
+                val r = LinearLayout(act)
+                r.gravity = Gravity.CENTER_VERTICAL
+                val mark = tv(if (el.finished) "●" else "○", 22f, if (el.finished) Pal.ORANGE else Pal.MUTED, true)
+                mark.setPadding(0, 0, dp(14), 0)
+                r.addView(mark)
+                val info = LinearLayout(act)
+                info.orientation = LinearLayout.VERTICAL
+                info.addView(tv(el.name, 17f, Pal.TEXT, true))
+                val sets = if (el.sets.isEmpty()) "Sin series"
+                else el.sets.joinToString("   ") { fmtKg(it.weight) + " x " + it.reps }
+                info.addView(tv(sets, 13f, Pal.MUTED), lp(top = 2))
+                r.addView(info)
+                c.addView(r)
+                c.setOnClickListener { go { logExView(log, i) } }
+                addView(c, lp(top = 10))
+            }
+            addView(btn("Borrar sesión", false, 14f) {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("¿Borrar la sesión del ${fmtDate(date)}?")
+                    .setMessage("Se pierde el registro de ese día.")
+                    .setPositiveButton("Borrar") { _, _ ->
+                        Store.logs.remove(log)
+                        Store.save()
+                        goBack()
+                    }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
+            }, lp(top = 22))
+        }
+    }
+
+    private fun logExView(log: DayLog, i: Int): View = page(log.exs[i].name, true) {
+        val el = log.exs[i]
+        addView(tv(fmtDate(log.date) + " · " + log.name, 13f, Pal.MUTED), lp(top = 4))
+        addView(btn(if (el.finished) "Marcar como pendiente" else "Marcar como terminado", false, 15f) {
+            el.finished = !el.finished
+            Store.save()
+            render()
+        }, lp(top = 12))
+        for ((k, s) in el.sets.withIndex()) {
+            val c = card()
+            val r = LinearLayout(act)
+            r.gravity = Gravity.CENTER_VERTICAL
+            r.addView(tv("Serie ${k + 1}:  ${fmtKg(s.weight)} kg x ${s.reps}", 16f, Pal.TEXT, true), lp(0, -2, 0, 1f))
+            val del = tv("✕", 20f, Pal.MUTED, true)
+            del.setPadding(dp(16), dp(6), dp(4), dp(6))
+            del.setOnClickListener {
+                buzz()
+                el.sets.removeAt(k)
+                Store.save()
+                render()
+            }
+            r.addView(del)
+            c.addView(r)
+            c.setOnClickListener { setDialog(el, k) }
+            addView(c, lp(top = 8))
+        }
+        if (el.sets.isEmpty()) addView(tv("Sin series registradas.", 14f, Pal.MUTED), lp(top = 14))
+        addView(btn("+ Serie", false) { setDialog(el, -1) }, lp(top = 14))
+    }
+
+    private fun setDialog(el: ExLog, k: Int) {
+        val cur = if (k >= 0) el.sets[k] else el.sets.lastOrNull()
+        val fW = field(
+            "Peso (kg)", fmtKg(cur?.weight ?: el.w0),
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val fR = field("Repeticiones", (cur?.reps ?: el.reps).toString(), InputType.TYPE_CLASS_NUMBER)
+        val box = LinearLayout(act)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(8), dp(20), 0)
+        box.addView(tv("Peso (kg)", 12f, Pal.MUTED))
+        box.addView(fW, lp())
+        box.addView(tv("Repeticiones", 12f, Pal.MUTED), lp(top = 8))
+        box.addView(fR, lp())
+        AlertDialog.Builder(this)
+            .setTitle(if (k >= 0) "Editar serie ${k + 1}" else "Nueva serie")
+            .setView(box)
+            .setPositiveButton("Guardar") { _, _ ->
+                val w = fW.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
+                val r = fR.text.toString().toIntOrNull() ?: 0
+                if (k >= 0) el.sets[k] = SetLog(w, r) else el.sets.add(SetLog(w, r))
+                Store.save()
+                render()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    // ---------- progreso ----------
+
+    private fun progressView(): View = page("Progreso", true) {
+        val names = LinkedHashMap<String, String>()
+        val best = HashMap<String, Double>()
+        val count = HashMap<String, Int>()
+        for (l in Store.logs.sortedBy { it.date }) {
+            for (e in l.exs) {
+                if (e.sets.isEmpty()) continue
+                names[e.exId] = e.name
+                val mx = e.sets.maxOf { it.weight }
+                best[e.exId] = maxOf(best[e.exId] ?: 0.0, mx)
+                count[e.exId] = (count[e.exId] ?: 0) + 1
+            }
+        }
+        if (names.isEmpty()) {
+            addView(tv("Aún no hay series registradas.", 15f, Pal.MUTED), lp(top = 16))
+        }
+        for ((id, name) in names) {
+            val c = card()
+            c.addView(tv(name, 17f, Pal.TEXT, true))
+            c.addView(
+                tv("${count[id]} sesiones · mejor ${fmtKg(best[id] ?: 0.0)} kg", 13f, Pal.MUTED),
+                lp(top = 2)
+            )
+            c.setOnClickListener { go { chartView(id, name) } }
+            addView(c, lp(top = 10))
+        }
+    }
+
+    private fun chartView(exId: String, name: String): View = page(name, true) {
+        val rows = ArrayList<Triple<String, Double, String>>()
+        for (l in Store.logs.sortedBy { it.date }) {
+            val e = l.exs.firstOrNull { it.exId == exId } ?: continue
+            if (e.sets.isEmpty()) continue
+            val txt = e.sets.joinToString("   ") { fmtKg(it.weight) + " x " + it.reps }
+            rows.add(Triple(l.date, e.sets.maxOf { it.weight }, txt))
+        }
+        addView(tv("Peso máximo por sesión (kg)", 13f, Pal.MUTED), lp(top = 8))
+        val side = resources.displayMetrics.widthPixels - dp(32)
+        val chart = LineChartView(act, rows.map { it.second }, rows.map { fmtDate(it.first) })
+        addView(chart, lp(-1, (side * 0.7f).toInt(), 8))
+        addView(tv("Sesiones", 13f, Pal.MUTED), lp(top = 18))
+        for (r in rows.reversed()) {
+            val c = card()
+            c.addView(tv(fmtDate(r.first), 15f, Pal.TEXT, true))
+            c.addView(tv(r.third, 13f, Pal.MUTED), lp(top = 2))
+            addView(c, lp(top = 8))
+        }
+    }
+
+    // ---------- exportar ----------
+
+    private var pendingExport: (() -> Unit)? = null
+
+    private fun exportDialog() {
+        AlertDialog.Builder(this)
+            .setTitle("Exportar a Descargas")
+            .setItems(arrayOf("Historial (CSV)", "Respaldo completo (JSON)")) { _, which ->
+                val d = Store.todayKey()
+                if (which == 0) {
+                    exportFile("gym-historial-$d.csv", "text/csv", Store.csv().toByteArray(Charsets.UTF_8))
+                } else {
+                    exportFile("gym-respaldo-$d.json", "application/json", Store.backupText().toByteArray(Charsets.UTF_8))
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun exportFile(name: String, mime: String, bytes: ByteArray) {
+        val run: () -> Unit = {
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    val cv = ContentValues()
+                    cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                    cv.put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                    cv.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                    val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)!!
+                    contentResolver.openOutputStream(uri)!!.use { it.write(bytes) }
+                } else {
+                    val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+                    dir.mkdirs()
+                    val f = File(dir, name)
+                    f.writeBytes(bytes)
+                    MediaScannerConnection.scanFile(this, arrayOf(f.path), null, null)
+                }
+                Toast.makeText(this, "Guardado en Descargas: $name", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                Toast.makeText(this, "No se pudo guardar: ${e.message}", Toast.LENGTH_LONG).show()
+            }
+        }
+        val perm = android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+        if (Build.VERSION.SDK_INT < 29 && checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+            pendingExport = run
+            requestPermissions(arrayOf(perm), 10)
+        } else {
+            run()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 10) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingExport?.invoke()
+            } else {
+                Toast.makeText(this, "Sin permiso para guardar en Descargas", Toast.LENGTH_LONG).show()
+            }
+            pendingExport = null
+        }
     }
 
     // ---------- rutinas ----------

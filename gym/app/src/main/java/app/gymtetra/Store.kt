@@ -98,13 +98,43 @@ object Store {
             if (today.active()) return null
             logs.remove(today)
         }
+        return createLog(todayKey(), r)
+    }
+
+    fun createLog(date: String, r: Routine): DayLog {
         val exs = r.exercises.map {
             ExLog(it.id, it.name, it.muscle, it.note, it.sets, it.reps, it.rest, it.weight, false, mutableListOf())
         }.toMutableList()
-        val d = DayLog(todayKey(), r.id, r.name, exs)
+        val d = DayLog(date, r.id, r.name, exs)
         logs.add(d)
         save()
         return d
+    }
+
+    fun csv(): String {
+        fun q(v: String) = "\"" + v.replace("\"", "\"\"") + "\""
+        val sb = StringBuilder("fecha,rutina,ejercicio,serie,peso_kg,repeticiones,ejercicio_terminado\n")
+        for (l in logs.sortedBy { it.date }) {
+            for (e in l.exs) {
+                val fin = if (e.finished) "si" else "no"
+                if (e.sets.isEmpty()) {
+                    sb.append(l.date).append(',').append(q(l.name)).append(',').append(q(e.name))
+                        .append(",,,,").append(fin).append('\n')
+                } else {
+                    for ((k, s) in e.sets.withIndex()) {
+                        sb.append(l.date).append(',').append(q(l.name)).append(',').append(q(e.name))
+                            .append(',').append(k + 1).append(',').append(fmtKg(s.weight))
+                            .append(',').append(s.reps).append(',').append(fin).append('\n')
+                    }
+                }
+            }
+        }
+        return sb.toString()
+    }
+
+    fun backupText(): String {
+        val f = file()
+        return if (f.exists()) f.readText() else "{}"
     }
 
     /** Última serie registrada de ese ejercicio en una fecha anterior. */

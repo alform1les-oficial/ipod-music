@@ -33,6 +33,24 @@ object MonthRenderer {
     fun title(year: Int, month: Int): String =
         MONTHS[month].replaceFirstChar { it.uppercase() } + " " + year
 
+    /** Devuelve el día (1..31) bajo el toque, o null. */
+    fun hit(w: Float, h: Float, year: Int, month: Int, x: Float, y: Float): Int? {
+        val pad = w * 0.045f
+        val gridTop = h * 0.12f + h * 0.07f
+        val colW = (w - 2 * pad) / 7f
+        val cal = Calendar.getInstance()
+        cal.set(year, month, 1)
+        val first = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val rows = (first + days + 6) / 7
+        val gridH = h - gridTop - pad
+        if (y < gridTop || y >= gridTop + gridH || x < pad || x >= w - pad) return null
+        val col = ((x - pad) / colW).toInt()
+        val row = ((y - gridTop) / (gridH / rows)).toInt()
+        val d = row * 7 + col - first + 1
+        return if (d in 1..days) d else null
+    }
+
     fun draw(cv: Canvas, w: Float, h: Float, year: Int, month: Int, nav: Boolean, bg: Boolean) {
         if (bg) {
             p.style = Paint.Style.FILL
@@ -118,6 +136,7 @@ object MonthRenderer {
 class CalendarView(c: Context) : View(c) {
     var year: Int
     var month: Int
+    var onDay: ((Int, Int, Int) -> Unit)? = null
 
     init {
         val cal = Calendar.getInstance()
@@ -131,8 +150,13 @@ class CalendarView(c: Context) : View(c) {
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) return true
-        if (e.actionMasked == MotionEvent.ACTION_UP && e.y < height * 0.16f) {
-            if (e.x < width * 0.3f) shift(-1) else if (e.x > width * 0.7f) shift(1)
+        if (e.actionMasked == MotionEvent.ACTION_UP) {
+            if (e.y < height * 0.16f) {
+                if (e.x < width * 0.3f) shift(-1) else if (e.x > width * 0.7f) shift(1)
+            } else {
+                val d = MonthRenderer.hit(width.toFloat(), height.toFloat(), year, month, e.x, e.y)
+                if (d != null) onDay?.invoke(year, month, d)
+            }
         }
         return true
     }
