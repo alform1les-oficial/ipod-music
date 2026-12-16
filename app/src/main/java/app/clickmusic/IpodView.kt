@@ -1,6 +1,7 @@
 package app.clickmusic
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
@@ -86,10 +87,12 @@ class IpodView(context: Context) : View(context) {
     var curText = "0:00"
     var lenText = "0:00"
     var playing = false
+    var cover: Bitmap? = null
 
     private var first = 0
     private val fp = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
+    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val rect = RectF()
     private val inner = RectF()
     private val path = Path()
@@ -222,6 +225,15 @@ class IpodView(context: Context) : View(context) {
         )
         c.drawRoundRect(rect, 0.4f * e, 0.4f * e, fp)
         fp.shader = null
+        val cv = cover
+        if (cv != null) {
+            c.save()
+            path.reset()
+            path.addRoundRect(rect, 0.4f * e, 0.4f * e, Path.Direction.CW)
+            c.clipPath(path)
+            c.drawBitmap(cv, null, rect, bmpPaint)
+            c.restore()
+        }
 
         val tx = ax + art + 0.8f * e
         val avail = inner.right - 0.8f * e - tx

@@ -41,6 +41,8 @@ class MainActivity : Activity(), IpodView.Listener {
     private var shuffle = false
     private var lockWp = true
     private var accentIdx = 0
+    private var tracksById: Map<Long, Track> = emptyMap()
+    private var coverKey = -1L
     private var wpWarned = false
 
     private val playerListener = object : Player.Listener {
@@ -131,6 +133,7 @@ class MainActivity : Activity(), IpodView.Listener {
             val result = Library.load(applicationContext)
             runOnUiThread {
                 albums = result
+                tracksById = result.flatMap { it.tracks }.associateBy { it.id }
                 refreshUi()
             }
         }.start()
@@ -353,6 +356,7 @@ class MainActivity : Activity(), IpodView.Listener {
                 ipod.nSub = if (album.isEmpty()) artist else "$artist · $album"
                 val order = if (c?.shuffleModeEnabled == true) "Aleatorio" else "En orden"
                 ipod.nMode = if (c?.isPlaying == true) order else "$order · Pausa"
+                updateCover(c?.currentMediaItem?.mediaId?.toLongOrNull())
                 updateProgress()
             }
         }
@@ -361,6 +365,31 @@ class MainActivity : Activity(), IpodView.Listener {
         actions = acts
         ipod.selIndex = n.sel.coerceIn(0, maxOf(0, list.size - 1))
         ipod.invalidate()
+    }
+
+    private fun updateCover(trackId: Long?) {
+        val tr = if (trackId != null) tracksById[trackId] else null
+        if (tr == null) {
+            coverKey = -1L
+            ipod.cover = null
+            return
+        }
+        if (tr.albumId == coverKey) return
+        coverKey = tr.albumId
+        ipod.cover = Covers.cached(tr.albumId)
+        if (ipod.cover == null) {
+            val key = tr.albumId
+            val appCtx = applicationContext
+            Thread {
+                val bmp = Covers.load(appCtx, tr)
+                runOnUiThread {
+                    if (coverKey == key) {
+                        ipod.cover = bmp
+                        ipod.invalidate()
+                    }
+                }
+            }.start()
+        }
     }
 
     private fun applyBars() {
