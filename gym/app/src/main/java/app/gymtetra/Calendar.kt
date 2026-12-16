@@ -111,14 +111,6 @@ object MonthRenderer {
                 cv.drawCircle(cx, cy, rad + cell * 0.07f, p)
                 p.style = Paint.Style.FILL
             }
-            if (big) {
-                t.textAlign = Paint.Align.CENTER
-                t.isFakeBoldText = true
-                t.textSize = rad * 0.85f
-                t.color = if (f != null && f >= 0.999f) Pal.ON_ORANGE else Pal.TEXT
-                val fm = t.fontMetrics
-                cv.drawText(d.toString(), cx, cy - (fm.ascent + fm.descent) / 2f, t)
-            }
         }
     }
 }
