@@ -1,0 +1,154 @@
+package app.gymtetra
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.MotionEvent
+import android.view.View
+import java.util.Calendar
+
+object Pal {
+    val BG = Color.parseColor("#0E0E10")
+    val CARD = Color.parseColor("#1A1A1F")
+    val EMPTY = Color.parseColor("#2C2C34")
+    val TEXT = Color.parseColor("#F2F2F4")
+    val MUTED = Color.parseColor("#8A8A94")
+    val ORANGE = Color.parseColor("#FF7A1A")
+    val ON_ORANGE = Color.parseColor("#1A0F05")
+}
+
+object MonthRenderer {
+    private val MONTHS = arrayOf(
+        "enero", "febrero", "marzo", "abril", "mayo", "junio",
+        "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+    )
+    private val WD = arrayOf("L", "M", "X", "J", "V", "S", "D")
+
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val t = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val oval = RectF()
+
+    fun title(year: Int, month: Int): String =
+        MONTHS[month].replaceFirstChar { it.uppercase() } + " " + year
+
+    fun draw(cv: Canvas, w: Float, h: Float, year: Int, month: Int, nav: Boolean, bg: Boolean) {
+        if (bg) {
+            p.style = Paint.Style.FILL
+            p.color = Pal.CARD
+            val rr = w * 0.06f
+            cv.drawRoundRect(0f, 0f, w, h, rr, rr, p)
+        }
+        val pad = w * 0.045f
+        val titleH = h * 0.12f
+        t.isFakeBoldText = true
+        t.color = Pal.TEXT
+        t.textSize = titleH * 0.48f
+        if (nav) {
+            t.textAlign = Paint.Align.CENTER
+            cv.drawText(title(year, month), w / 2f, titleH * 0.72f, t)
+            t.color = Pal.ORANGE
+            t.textSize = titleH * 0.7f
+            cv.drawText("‹", w * 0.12f, titleH * 0.76f, t)
+            cv.drawText("›", w * 0.88f, titleH * 0.76f, t)
+        } else {
+            t.textAlign = Paint.Align.LEFT
+            cv.drawText(title(year, month), pad, titleH * 0.72f, t)
+        }
+
+        val wdH = h * 0.07f
+        val gx = pad
+        val colW = (w - 2 * pad) / 7f
+        t.isFakeBoldText = false
+        t.color = Pal.MUTED
+        t.textSize = wdH * 0.6f
+        t.textAlign = Paint.Align.CENTER
+        for (i in 0..6) {
+            cv.drawText(WD[i], gx + colW * (i + 0.5f), titleH + wdH * 0.72f, t)
+        }
+
+        val cal = Calendar.getInstance()
+        cal.set(year, month, 1)
+        val first = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
+        val rows = (first + days + 6) / 7
+        val gridTop = titleH + wdH
+        val gridH = h - gridTop - pad
+        val cellH = gridH / rows
+        val cell = minOf(colW, cellH)
+        val r = cell * 0.43f
+        val today = Store.todayKey()
+
+        for (d in 1..days) {
+            val idx = first + d - 1
+            val row = idx / 7
+            val col = idx % 7
+            val cx = gx + colW * (col + 0.5f)
+            val cy = gridTop + cellH * (row + 0.5f)
+            val key = Store.key(year, month, d)
+            val f = Store.fraction(key)
+            val dow = if (col == 6) Calendar.SUNDAY else col + 2
+            val big = f != null || Store.scheduled(dow)
+            val rad = if (big) r else r * 0.5f
+
+            p.style = Paint.Style.FILL
+            p.color = Pal.EMPTY
+            cv.drawCircle(cx, cy, rad, p)
+            if (f != null && f > 0f) {
+                p.color = Pal.ORANGE
+                if (f >= 0.999f) {
+                    cv.drawCircle(cx, cy, rad, p)
+                } else {
+                    oval.set(cx - rad, cy - rad, cx + rad, cy + rad)
+                    cv.drawArc(oval, -90f, 360f * f, true, p)
+                }
+            }
+            if (key == today) {
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = maxOf(2f, cell * 0.07f)
+                p.color = Pal.TEXT
+                cv.drawCircle(cx, cy, rad + cell * 0.07f, p)
+                p.style = Paint.Style.FILL
+            }
+            if (big) {
+                t.textAlign = Paint.Align.CENTER
+                t.isFakeBoldText = true
+                t.textSize = rad * 0.85f
+                t.color = if (f != null && f >= 0.999f) Pal.ON_ORANGE else Pal.TEXT
+                val fm = t.fontMetrics
+                cv.drawText(d.toString(), cx, cy - (fm.ascent + fm.descent) / 2f, t)
+            }
+        }
+    }
+}
+
+class CalendarView(c: Context) : View(c) {
+    var year: Int
+    var month: Int
+
+    init {
+        val cal = Calendar.getInstance()
+        year = cal.get(Calendar.YEAR)
+        month = cal.get(Calendar.MONTH)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        MonthRenderer.draw(canvas, width.toFloat(), height.toFloat(), year, month, true, false)
+    }
+
+    override fun onTouchEvent(e: MotionEvent): Boolean {
+        if (e.actionMasked == MotionEvent.ACTION_DOWN) return true
+        if (e.actionMasked == MotionEvent.ACTION_UP && e.y < height * 0.16f) {
+            if (e.x < width * 0.3f) shift(-1) else if (e.x > width * 0.7f) shift(1)
+        }
+        return true
+    }
+
+    private fun shift(d: Int) {
+        month += d
+        if (month < 0) { month = 11; year-- }
+        if (month > 11) { month = 0; year++ }
+        invalidate()
+    }
+}
