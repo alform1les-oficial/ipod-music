@@ -14,18 +14,23 @@ object LockWallpaper {
     private const val PREFS = "clickmusic"
     private const val FLAG_SET = "lock_wallpaper_set"
 
-    fun apply(ctx: Context, dark: Boolean): Boolean {
+    /** Devuelve null si todo salió bien, o un texto con el motivo del error. */
+    fun apply(ctx: Context, dark: Boolean): String? {
+        var step = "inicio"
         try {
+            val wm = WallpaperManager.getInstance(ctx)
+            step = "permiso"
+            if (!wm.isWallpaperSupported) return "El equipo no admite cambiar fondos"
+            if (!wm.isSetWallpaperAllowed) return "El sistema no permite cambiar el fondo"
+
+            step = "dibujo"
             val dm = ctx.resources.displayMetrics
             val w = dm.widthPixels
             val h = dm.heightPixels
-
             val view = IpodView(ctx)
             view.dark = dark
             view.lockMode = true
             view.layout(0, 0, w, h)
-
-            // Dibujar pequeño y ampliar en dos pasos para simular el desenfoque.
             val sw = maxOf(w / 6, 1)
             val sh = maxOf(h / 6, 1)
             val small = Bitmap.createBitmap(sw, sh, Bitmap.Config.ARGB_8888)
@@ -35,14 +40,13 @@ object LockWallpaper {
             val mid = Bitmap.createScaledBitmap(small, maxOf(w / 2, 1), maxOf(h / 2, 1), true)
             val full = Bitmap.createScaledBitmap(mid, w, h, true)
 
-            WallpaperManager.getInstance(ctx)
-                .setBitmap(full, null, true, WallpaperManager.FLAG_LOCK)
+            step = "aplicar"
+            wm.setBitmap(full, null, true, WallpaperManager.FLAG_LOCK)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(FLAG_SET, true).apply()
-            return true
+            return null
         } catch (e: Throwable) {
-            // Si el equipo no permite fondo de bloqueo propio, se omite.
-            return false
+            return step + ": " + e.javaClass.simpleName + " " + (e.message ?: "")
         }
     }
 

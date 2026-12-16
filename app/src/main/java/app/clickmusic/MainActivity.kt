@@ -193,10 +193,12 @@ class MainActivity : Activity(), IpodView.Listener {
         val appCtx = applicationContext
         val d = dark
         Thread {
-            val ok = LockWallpaper.apply(appCtx, d)
-            if (!ok && !wpWarned) {
+            val err = LockWallpaper.apply(appCtx, d)
+            if (err != null && !wpWarned) {
                 wpWarned = true
-                runOnUiThread { toast("No se pudo cambiar el fondo de bloqueo") }
+                runOnUiThread {
+                    Toast.makeText(this, "Fondo de bloqueo: $err", Toast.LENGTH_LONG).show()
+                }
             }
         }.start()
     }
