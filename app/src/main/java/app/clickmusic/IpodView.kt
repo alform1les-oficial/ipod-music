@@ -8,6 +8,7 @@ import android.graphics.Path
 import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
+import android.text.TextPaint
 import android.text.TextUtils
 import android.view.MotionEvent
 import android.view.View
@@ -69,7 +70,7 @@ class IpodView(context: Context) : View(context) {
 
     private var first = 0
     private val fp = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val tp = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val tp = TextPaint(Paint.ANTI_ALIAS_FLAG)
     private val rect = RectF()
     private val inner = RectF()
     private val path = Path()
