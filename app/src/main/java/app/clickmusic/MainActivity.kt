@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +14,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.view.View
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
@@ -40,6 +40,8 @@ class MainActivity : Activity(), IpodView.Listener {
     private var vib = true
     private var shuffle = false
     private var lockWp = true
+    private var accentIdx = 0
+    private var wpWarned = false
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -70,9 +72,7 @@ class MainActivity : Activity(), IpodView.Listener {
         vib = prefs.getBoolean("vib", true)
         shuffle = prefs.getBoolean("shuffle", false)
         lockWp = prefs.getBoolean("lockwp", true)
-
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        accentIdx = prefs.getInt("accent", 0).coerceIn(0, IpodView.ACCENTS.size - 1)
 
         ipod = IpodView(this)
         ipod.listener = this
@@ -189,13 +189,19 @@ class MainActivity : Activity(), IpodView.Listener {
         if (!lockWp) return
         val appCtx = applicationContext
         val d = dark
-        Thread { LockWallpaper.apply(appCtx, d) }.start()
+        Thread {
+            val ok = LockWallpaper.apply(appCtx, d)
+            if (!ok && !wpWarned) {
+                wpWarned = true
+                runOnUiThread { toast("No se pudo cambiar el fondo de bloqueo") }
+            }
+        }.start()
     }
 
     // ---- Navegación ----
 
-    private fun push(id: String, arg: Int = -1) {
-        stack.add(Node(id, 0, arg))
+    private fun push(id: String, arg: Int = -1, sel: Int = 0) {
+        stack.add(Node(id, sel, arg))
         refreshUi()
     }
 
@@ -218,6 +224,7 @@ class MainActivity : Activity(), IpodView.Listener {
             .putBoolean("vib", vib)
             .putBoolean("shuffle", shuffle)
             .putBoolean("lockwp", lockWp)
+            .putInt("accent", accentIdx)
             .apply()
     }
 
@@ -232,6 +239,8 @@ class MainActivity : Activity(), IpodView.Listener {
     private fun refreshUi() {
         val n = stack[stack.size - 1]
         ipod.dark = dark
+        ipod.accent = IpodView.ACCENTS[accentIdx].second
+        applyBars()
         val c = controller
         ipod.playing = c?.isPlaying == true
         ipod.nowMode = false
@@ -291,6 +300,9 @@ class MainActivity : Activity(), IpodView.Listener {
                     if (c?.isPlaying == true) applyWallpaper()
                     refreshUi()
                 }
+                item("Color", IpodView.ACCENTS[accentIdx].first) {
+                    push("colors", -1, accentIdx)
+                }
                 item("Vibración", if (vib) "Sí" else "No") {
                     vib = !vib
                     save()
@@ -318,6 +330,19 @@ class MainActivity : Activity(), IpodView.Listener {
                 }
             }
 
+            "colors" -> {
+                ipod.title = "Color"
+                IpodView.ACCENTS.forEachIndexed { i, pair ->
+                    list.add(IpodView.Row(pair.first, null, pair.second))
+                    acts.add {
+                        accentIdx = i
+                        save()
+                        stack.removeAt(stack.size - 1)
+                        refreshUi()
+                    }
+                }
+            }
+
             "now" -> {
                 ipod.title = "Reproduciendo"
                 ipod.nowMode = true
@@ -336,6 +361,15 @@ class MainActivity : Activity(), IpodView.Listener {
         actions = acts
         ipod.selIndex = n.sel.coerceIn(0, maxOf(0, list.size - 1))
         ipod.invalidate()
+    }
+
+    private fun applyBars() {
+        window.statusBarColor = ipod.bodyTop()
+        window.navigationBarColor = ipod.bodyBottom()
+        var f = window.decorView.systemUiVisibility
+        val light = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        f = if (dark) f and light.inv() else f or light
+        window.decorView.systemUiVisibility = f
     }
 
     private fun fmt(ms: Long): String {

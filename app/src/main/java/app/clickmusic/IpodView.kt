@@ -23,7 +23,7 @@ import kotlin.math.hypot
  */
 class IpodView(context: Context) : View(context) {
 
-    class Row(val label: String, val right: String? = null)
+    class Row(val label: String, val right: String? = null, val swatch: Int? = null)
 
     interface Listener {
         fun onStep(d: Int)
@@ -47,14 +47,33 @@ class IpodView(context: Context) : View(context) {
         0xFFE9EEF4.toInt(), 0xFFC8D2DE.toInt(), 0xFF2F7FE0.toInt(), 0xFF6B7480.toInt()
     )
     private val darkPal = Pal(
-        0xFF2C2D30.toInt(), 0xFF0F0F11.toInt(), 0xFF050506.toInt(),
-        0xFF36383C.toInt(), 0xFF1B1C1F.toInt(), 0xFF232427.toInt(), 0xFF131315.toInt(),
-        0xFFAAADB4.toInt(), 0xFF0F1318.toInt(), 0xFFE9EDF2.toInt(),
-        0xFF2B323C.toInt(), 0xFF171C23.toInt(), 0xFF3B8CF0.toInt(), 0xFF8B94A1.toInt()
+        0xFF4A4C52.toInt(), 0xFF26272B.toInt(), 0xFF111113.toInt(),
+        0xFF585B61.toInt(), 0xFF383A3F.toInt(), 0xFF40424A.toInt(), 0xFF2C2D32.toInt(),
+        0xFFC8CBD1.toInt(), 0xFF1A2029.toInt(), 0xFFEEF1F5.toInt(),
+        0xFF3A4452.toInt(), 0xFF27303C.toInt(), 0xFF3B8CF0.toInt(), 0xFF98A2B0.toInt()
     )
+
+    companion object {
+        /** Paleta básica para el color del selector. */
+        val ACCENTS: List<Pair<String, Int>> = listOf(
+            Pair("Azul", 0xFF2F7FE0.toInt()),
+            Pair("Rojo", 0xFFD93636.toInt()),
+            Pair("Naranja", 0xFFE8780F.toInt()),
+            Pair("Verde", 0xFF2E9E4F.toInt()),
+            Pair("Turquesa", 0xFF139CA8.toInt()),
+            Pair("Morado", 0xFF8A4FD3.toInt()),
+            Pair("Rosa", 0xFFE0488F.toInt()),
+            Pair("Gris", 0xFF6B7480.toInt())
+        )
+    }
+
+    /** Colores de la carcasa para pintar las barras del sistema. */
+    fun bodyTop(): Int = if (dark) darkPal.body1 else light.body1
+    fun bodyBottom(): Int = if (dark) darkPal.body2 else light.body2
 
     var listener: Listener? = null
     var dark = false
+    var accent = 0xFF2F7FE0.toInt()
     var lockMode = false
     var title = "Menú"
     var rows: List<Row> = emptyList()
@@ -84,41 +103,24 @@ class IpodView(context: Context) : View(context) {
         val p = if (dark) darkPal else light
         val w = width.toFloat()
         val h = height.toFloat()
-        val e = minOf(w / 24f, h / 42.7f)
+        // La carcasa ocupa todo el ancho; si sobra alto, crece la pantalla.
+        val e = minOf(w / 21f, h / 33f)
+        val hh = h / e
 
-        // Fondo
         fp.style = Paint.Style.FILL
-        fp.shader = LinearGradient(
-            0f, 0f, w * 0.3f, h,
-            intArrayOf(0xFF3B5573.toInt(), 0xFF16222F.toInt(), 0xFF0B1119.toInt()),
-            floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP
-        )
+        fp.shader = LinearGradient(0f, 0f, w, h, p.body1, p.body2, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, w, h, fp)
         fp.shader = null
 
-        // Carcasa
-        val dw = 21f * e
-        val dh = 35f * e
-        val dx = (w - dw) / 2f
-        val dy = (h - dh) / 2f
-        val rad = 2.2f * e
-        fp.color = 0x66000000
-        c.drawRoundRect(dx, dy + 0.6f * e, dx + dw, dy + dh + 0.6f * e, rad, rad, fp)
-        rect.set(dx, dy, dx + dw, dy + dh)
-        fp.shader = LinearGradient(dx, dy, dx + dw, dy + dh, p.body1, p.body2, Shader.TileMode.CLAMP)
-        c.drawRoundRect(rect, rad, rad, fp)
-        fp.shader = null
-        fp.style = Paint.Style.STROKE
-        fp.strokeWidth = 0.08f * e
-        fp.color = p.edge
-        c.drawRoundRect(rect, rad, rad, fp)
-        fp.style = Paint.Style.FILL
-
         // Pantalla
+        val screenE = (hh - 21f).coerceIn(12f, 19f)
+        val extra = maxOf(hh - 21f - screenE, 0f)
+        val dw = 21f * e
+        val dx = (w - dw) / 2f
         val sl = dx + 1.5f * e
-        val st = dy + 1.6f * e
+        val st = 1.6f * e
         val sw = dw - 3f * e
-        val sh = 14f * e
+        val sh = screenE * e
         rect.set(sl, st, sl + sw, st + sh)
         fp.color = 0xFF08080A.toInt()
         c.drawRoundRect(rect, 0.7f * e, 0.7f * e, fp)
@@ -135,7 +137,7 @@ class IpodView(context: Context) : View(context) {
             c.restore()
         }
 
-        drawWheel(c, p, e, dx + dw / 2f, st + sh + 2.6f * e + 7.5f * e)
+        drawWheel(c, p, e, w / 2f, st + sh + (2.6f + extra * 0.5f) * e + 7.5f * e)
     }
 
     private fun drawScreen(c: Canvas, p: Pal, e: Float) {
@@ -175,15 +177,31 @@ class IpodView(context: Context) : View(context) {
             val y = top + (i - first) * rowH
             val on = i == selIndex
             if (on) {
-                fp.color = p.sel
+                fp.color = accent
                 c.drawRect(inner.left, y, inner.right, y + rowH, fp)
             }
             val ink = if (on) 0xFFFFFFFF.toInt() else p.ink
             val mut = if (on) 0xFFE6F0FF.toInt() else p.mut
             val row = rows[i]
-            val right = row.right ?: "›"
-            val rightW = textW(right, 0.8f * e)
-            text(c, right, inner.right - 0.7f * e, y + rowH / 2f, 0.8f * e, mut, false, Paint.Align.RIGHT)
+            val rightW: Float
+            val sw = row.swatch
+            if (sw != null) {
+                val ccx = inner.right - 1.3f * e
+                val ccy = y + rowH / 2f
+                fp.style = Paint.Style.FILL
+                fp.color = sw
+                c.drawCircle(ccx, ccy, 0.6f * e, fp)
+                fp.style = Paint.Style.STROKE
+                fp.strokeWidth = 0.12f * e
+                fp.color = if (on) 0xFFFFFFFF.toInt() else p.mut
+                c.drawCircle(ccx, ccy, 0.6f * e, fp)
+                fp.style = Paint.Style.FILL
+                rightW = 1.8f * e
+            } else {
+                val right = row.right ?: "›"
+                rightW = textW(right, 0.8f * e)
+                text(c, right, inner.right - 0.7f * e, y + rowH / 2f, 0.8f * e, mut, false, Paint.Align.RIGHT)
+            }
             val avail = inner.width() - 1.4f * e - rightW - 0.5f * e
             tp.textSize = 0.92f * e
             val label = TextUtils.ellipsize(row.label, tp, avail, TextUtils.TruncateAt.END).toString()
@@ -227,7 +245,7 @@ class IpodView(context: Context) : View(context) {
         val fill = bl + (br - bl) * progress.coerceIn(0f, 1f)
         if (fill > bl) {
             rect.set(bl, by, fill, by + bh)
-            fp.color = p.sel
+            fp.color = accent
             c.drawRoundRect(rect, bh, bh, fp)
         }
         text(c, curText, bl, by + 1.4f * e, 0.72f * e, p.mut, false, Paint.Align.LEFT)

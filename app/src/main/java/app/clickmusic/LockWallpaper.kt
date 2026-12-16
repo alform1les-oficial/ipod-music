@@ -14,7 +14,7 @@ object LockWallpaper {
     private const val PREFS = "clickmusic"
     private const val FLAG_SET = "lock_wallpaper_set"
 
-    fun apply(ctx: Context, dark: Boolean) {
+    fun apply(ctx: Context, dark: Boolean): Boolean {
         try {
             val dm = ctx.resources.displayMetrics
             val w = dm.widthPixels
@@ -39,8 +39,10 @@ object LockWallpaper {
                 .setBitmap(full, null, true, WallpaperManager.FLAG_LOCK)
             ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                 .edit().putBoolean(FLAG_SET, true).apply()
+            return true
         } catch (e: Throwable) {
             // Si el equipo no permite fondo de bloqueo propio, se omite.
+            return false
         }
     }
 
