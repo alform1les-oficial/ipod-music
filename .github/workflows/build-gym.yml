@@ -37,6 +37,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cp gym/app/build/outputs/apk/debug/app-debug.apk GymTetra.apk
+          cp gym/app/build/outputs/apk/debug/app-debug.apk GymBro.apk
           gh release delete gym-latest --yes --cleanup-tag || true
-          gh release create gym-latest GymTetra.apk --title "Gym (última versión)" --notes "Descarga GymTetra.apk desde este enlace." --target "$GITHUB_SHA"
+          gh release create gym-latest GymBro.apk --title "GymBro (última versión)" --notes "Descarga GymBro.apk desde este enlace." --target "$GITHUB_SHA"

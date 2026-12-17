@@ -8,7 +8,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
-        android:label="Gym"
+        android:label="GymBro"
         android:theme="@android:style/Theme.Material.NoActionBar">
 
         <activity
@@ -29,7 +29,7 @@
         <receiver
             android:name=".GymWidget"
             android:exported="true"
-            android:label="Gym: mes">
+            android:label="GymBro: mes">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

@@ -72,6 +72,44 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val crashFile = File(filesDir, "crash.txt")
+        val prev = try { if (crashFile.exists()) crashFile.readText() else null } catch (e: Exception) { null }
+        val oldHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            try { crashFile.writeText(android.util.Log.getStackTraceString(e)) } catch (x: Exception) { }
+            oldHandler?.uncaughtException(t, e)
+        }
+        if (prev != null) {
+            showCrash(prev, crashFile)
+            return
+        }
+        try {
+            startUi()
+        } catch (e: Throwable) {
+            showCrash(android.util.Log.getStackTraceString(e), crashFile)
+        }
+    }
+
+    private fun showCrash(trace: String, f: File) {
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setBackgroundColor(Pal.BG)
+        col.setPadding(dp(16), dp(24), dp(16), dp(16))
+        col.addView(tv("GymBro encontró un error", 20f, Pal.ORANGE, true))
+        col.addView(tv("Mándame una captura de este texto.", 13f, Pal.MUTED), lp(top = 4))
+        val sv = ScrollView(this)
+        val t = tv(trace.take(2500), 10f, Pal.TEXT)
+        t.setPadding(0, dp(10), 0, dp(10))
+        sv.addView(t)
+        col.addView(sv, LinearLayout.LayoutParams(-1, 0, 1f))
+        col.addView(btn("Borrar aviso") {
+            try { f.delete() } catch (e: Exception) { }
+            finish()
+        })
+        setContentView(col)
+    }
+
+    private fun startUi() {
         Store.init(this)
         window.statusBarColor = Pal.BG
         window.navigationBarColor = Pal.CARD
