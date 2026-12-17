@@ -3,12 +3,14 @@ name: Build APK
 on:
   push:
     branches: [main, master]
-    paths-ignore: ['gym/**', '.github/workflows/build-gym.yml']
+    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts', 'keystore/**', '.github/workflows/build.yml']
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -28,3 +30,12 @@ jobs:
         with:
           name: click-music-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk ClickMusic.apk
+          gh release delete music-latest --yes --cleanup-tag || true
+          gh release create music-latest ClickMusic.apk --title "Click Music (última versión)" --notes "Descarga ClickMusic.apk desde este enlace." --target "$GITHUB_SHA"

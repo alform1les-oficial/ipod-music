@@ -3,12 +3,14 @@ name: Build Gym APK
 on:
   push:
     branches: [main, master]
-    paths: ['gym/**', '.github/workflows/build-gym.yml']
+    paths: ['gym/**', 'keystore/**', '.github/workflows/build-gym.yml']
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -21,11 +23,20 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Compilar APK de depuración
+      - name: Compilar APK
         working-directory: gym
         run: gradle assembleDebug --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
-          name: gym-tetra-apk
+          name: gym-apk
           path: gym/app/build/outputs/apk/debug/*.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp gym/app/build/outputs/apk/debug/app-debug.apk GymTetra.apk
+          gh release delete gym-latest --yes --cleanup-tag || true
+          gh release create gym-latest GymTetra.apk --title "Gym (última versión)" --notes "Descarga GymTetra.apk desde este enlace." --target "$GITHUB_SHA"

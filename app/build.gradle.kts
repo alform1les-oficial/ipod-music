@@ -15,6 +15,15 @@ android {
         versionName = "0.1"
     }
 
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../keystore/click.jks")
+            storePassword = "clickapp"
+            keyAlias = "click"
+            keyPassword = "clickapp"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
