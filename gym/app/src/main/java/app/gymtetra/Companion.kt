@@ -14,6 +14,15 @@ import java.util.Calendar
 import java.util.Random
 
 /** Estado compartido del compañero entre pantallas. */
+object Msgs {
+    val home = listOf("¿Listo para hoy?", "Constancia gana a intensidad.", "Revisa el calendario.", "Toma agua antes de empezar.", "Calienta 5 minutos.")
+    val activity = listOf("Aquí está tu sesión de hoy.", "Una serie a la vez.", "Anota cada serie.", "Descansa lo justo entre series.", "Técnica antes que peso.")
+    val routines = listOf("Toca una rutina para editarla.", "Una rutina clara ayuda a no dudar.", "Marca los días que entrenas.", "Mejor pocas rutinas y constantes.")
+    val editor = listOf("Marca los días y agrega ejercicios.", "Toca el cuerpo para elegir músculos.", "Ponle un nombre fácil de ubicar.", "Agrega series y repeticiones.")
+    val progress = listOf("Así va tu progreso.", "Compara semanas, no días.", "Más series, más volumen.", "Los números no mienten.", "Revisa qué músculo descuidas.")
+    val settings = listOf("Elemental. Aquí ajustas todo; yo investigo.", "Cambia el color si quieres.", "Respalda tus datos seguido.", "Puedes repetir la visita guiada.")
+}
+
 object Buddy {
     var greeted = false
     var celebrated = ""
@@ -54,6 +63,8 @@ class MascotView(c: Context) : View(c) {
     var pool: List<String> = emptyList()
     var bubbleOn = true
     var centered = false
+    /** Primera fila que se dibuja; recorta el aire de arriba (0 = todo, para el aura). */
+    var topRow = 6
     /** Frases al tocarlo. */
     var tapLines: List<String> = Buddy.pokeLines
     var tapAnims: List<String> = Buddy.pokeAnims
@@ -191,6 +202,8 @@ class MascotView(c: Context) : View(c) {
         'y' -> 0xFFFFF08A.toInt()
         'N' -> 0xFF8B5E3C.toInt()
         'n' -> 0xFF623E20.toInt()
+        'h' -> 0xFFC9AA76.toInt()
+        'j' -> 0xFF967646.toInt()
         'D' -> 0xFF4A4A58.toInt()
         'G' -> 0xFFA0A0B0.toInt()
         'B' -> 0xFF60A5FA.toInt()
@@ -225,11 +238,12 @@ class MascotView(c: Context) : View(c) {
         val f = d.frames[idx]
         val gw = Frames.GW
         val gh = Frames.GH
-        val u = maxOf(1, minOf((height - paddingTop - paddingBottom) / gh, width / gw))
+        val rowsShown = gh - topRow - 1
+        val u = maxOf(1, minOf((height - paddingTop - paddingBottom) / rowsShown, width / gw))
         val sw = gw * u
         val ox = if (centered) (width - sw) / 2 else paddingLeft + dpi(4)
-        val oy = (height - gh * u) / 2
-        for (y in 0 until gh) {
+        val oy = height - (gh - 1) * u
+        for (y in topRow until gh - 1) {
             var x = 0
             while (x < gw) {
                 val ch = f[y * gw + x]
@@ -247,7 +261,7 @@ class MascotView(c: Context) : View(c) {
                 x = x1
             }
         }
-        drawBubble(cv, ox + sw, oy, u)
+        drawBubble(cv, ox + sw, oy + topRow * u, u)
     }
 
     private fun dpi(v: Int): Int = (v * resources.displayMetrics.density).toInt()

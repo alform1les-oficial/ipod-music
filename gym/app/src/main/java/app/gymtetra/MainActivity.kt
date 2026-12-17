@@ -416,7 +416,7 @@ class MainActivity : Activity() {
         val hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val night = hr >= 22 || hr < 6
         val hm = mascot(
-            120, if (night) "sleep" else "idle",
+            84, if (night) "sleep" else "idle",
             if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump"), null
         )
         if (!Buddy.greeted) {
@@ -424,9 +424,10 @@ class MainActivity : Activity() {
             hm.react("wave", Buddy.greeting() + ". Soy tu GymBro. " + tip)
             hm.say(Buddy.greeting() + ". Soy tu GymBro. " + tip, 8000)
         } else {
-            hm.say(tip)
+            hm.say(if (Buddy.rnd.nextInt(2) == 0) tip else Buddy.pick(Msgs.home))
         }
-        addView(hm, lp(-1, dp(120), 4))
+        hm.tapLines = Msgs.home
+        addView(hm, lp(-1, dp(84), 4))
 
         val c1 = card()
         val top = LinearLayout(act)
@@ -551,7 +552,9 @@ class MainActivity : Activity() {
             planned != null -> "Hoy: ${planned.name}. Toca Iniciar."
             else -> "Hoy no hay rutina. Descansa."
         }
-        addView(mascot(110, "lift", listOf("curl", "squat", "look", "flex"), aTip), lp(-1, dp(110), 4))
+        val am = mascot(84, "lift", listOf("curl", "squat", "look", "flex"), if (Buddy.rnd.nextInt(3) == 0) aTip else Buddy.pick(Msgs.activity + aTip))
+        am.tapLines = Msgs.activity
+        addView(am, lp(-1, dp(84), 4))
         addView(tv("Músculos", 13f, Pal.MUTED), lp(top = 14))
         val ms = Store.musclesInRoutines()
         if (ms.isEmpty()) {
@@ -673,10 +676,10 @@ class MainActivity : Activity() {
     private fun routinesView(): View = page("Rutinas", false) {
         addView(
             mascot(
-                100, "curl", listOf("squat", "lift", "look"),
-                if (Store.routines.isEmpty()) "Crea tu primera rutina." else "Toca una rutina para editarla."
-            ),
-            lp(-1, dp(100), 4)
+                84, "curl", listOf("squat", "lift", "look"),
+                if (Store.routines.isEmpty()) "Crea tu primera rutina." else Buddy.pick(Msgs.routines)
+            ).also { it.tapLines = Msgs.routines },
+            lp(-1, dp(84), 4)
         )
         if (Store.routines.isEmpty()) {
             addView(tv("Aún no tienes rutinas.", 15f, Pal.MUTED), lp(top = 16))
@@ -701,8 +704,8 @@ class MainActivity : Activity() {
 
     private fun editorView(r: Routine): View = page("Rutina", true) {
         addView(
-            mascot(96, "idle", listOf("look", "flex", "curl"), "Marca los días y agrega ejercicios."),
-            lp(-1, dp(96), 4)
+            mascot(84, "idle", listOf("look", "flex", "curl"), Buddy.pick(Msgs.editor)).also { it.tapLines = Msgs.editor },
+            lp(-1, dp(84), 4)
         )
         val name = field("Nombre de la rutina", r.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         name.addTextChangedListener(object : TextWatcher {
@@ -815,7 +818,8 @@ class MainActivity : Activity() {
             val side = resources.displayMetrics.widthPixels - dp(64)
             val body = BodyView(act)
             body.selected = d.sel
-            bodyCard.addView(body, LinearLayout.LayoutParams(-1, (side * 214f / 220f).toInt()))
+            body.labels = true
+            bodyCard.addView(body, LinearLayout.LayoutParams(-1, (side * 232f / 220f).toInt()))
             val lbl = tv("", 14f, Pal.ORANGE, true)
             lbl.gravity = Gravity.CENTER
             bodyCard.addView(lbl, lp(top = 6))
@@ -1015,7 +1019,9 @@ class MainActivity : Activity() {
     // ---------- progreso ----------
 
     private fun progressTab(): View = page("Progreso", false) {
-        addView(mascot(100, "point", listOf("look", "flex", "wave"), "Así va tu progreso."), lp(-1, dp(100), 4))
+        val pm = mascot(84, "point", listOf("look", "flex", "wave"), Buddy.pick(Msgs.progress))
+        pm.tapLines = Msgs.progress
+        addView(pm, lp(-1, dp(84), 4))
         val seg = LinearLayout(act)
         for ((i, nm) in listOf("Semana", "Mes").withIndex()) {
             val b = btn(nm, progMode == i, 15f) {
@@ -1137,10 +1143,10 @@ class MainActivity : Activity() {
     // ---------- ajustes ----------
 
     private fun settingsView(): View = page("Ajustes", false) {
-        val sm = mascot(110, "sherlock", emptyList(), "Elemental. Aquí ajustas todo; yo investigo.")
+        val sm = mascot(84, "sherlock", emptyList(), Buddy.pick(Msgs.settings))
         sm.tapAnims = listOf("sherlock", "look")
-        sm.tapLines = listOf("Investigando…", "Hay pistas aquí.", "Todo en orden.", "Interesante.")
-        addView(sm, lp(-1, dp(110), 4))
+        sm.tapLines = Msgs.settings
+        addView(sm, lp(-1, dp(84), 4))
         addView(tv("Visita guiada", 13f, Pal.MUTED), lp(top = 14))
         addView(btn("Repetir visita guiada", false, 15f) { startTour() }, lp(top = 8))
         addView(tv("Vuelve a ver qué hace cada sección de la app.", 12f, Pal.MUTED), lp(top = 4))
@@ -1255,6 +1261,7 @@ class MainActivity : Activity() {
         mv.centered = true
         mv.bubbleOn = false
         mv.base = "golden"
+        mv.topRow = 0
         mv.seq(Pair("transform", 1), Pair("golden", -1))
         c.addView(mv, LinearLayout.LayoutParams(-1, dp(190)))
         val t1 = tv("¡Sesión terminada!", 22f, Pal.TEXT, true)
@@ -1577,8 +1584,8 @@ class MainActivity : Activity() {
         val m = if (el.muscles.isEmpty()) "Ejercicio" else el.muscles.joinToString(", ")
         head.addView(tv("$m  ${i + 1}/${day.exs.size}", 14f, Pal.MUTED), lp(0, -2, 0, 1f))
         head.addView(
-            mascot(70, if (el.finished) "dance" else "curl", listOf("lift", "look"), null, false),
-            LinearLayout.LayoutParams(dp(70), dp(70))
+            mascot(52, if (el.finished) "dance" else "curl", listOf("lift", "look"), null, false),
+            LinearLayout.LayoutParams(dp(60), dp(52))
         )
         col.addView(head)
         col.addView(tv(el.name, 24f, Pal.TEXT, true), lp(top = 8))

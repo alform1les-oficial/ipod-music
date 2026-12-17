@@ -129,12 +129,17 @@ class BodyView(c: Context) : View(c) {
     var selected: Set<String> = emptySet()
     /** 0 = frente y espalda, 1 = solo frente, 2 = solo espalda. */
     var side = 0
+    /** Muestra FRENTE / ESPALDA arriba de cada figura. */
+    var labels = false
     var hiColor = Pal.ORANGE
     var onTap: ((String) -> Unit)? = null
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val OFF_Y = 3f
-    private val VH = 214f
+    private val LAB = 18f
+    private val VH get() = if (labels) 214f + LAB else 214f
+    private fun offY(): Float = OFF_Y + if (labels) LAB else 0f
+    private val tp = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private fun offsets(): FloatArray = if (side == 0) floatArrayOf(5f, 115f) else floatArrayOf(5f)
     private fun vw(): Float = if (side == 0) 220f else 110f
@@ -156,7 +161,20 @@ class BodyView(c: Context) : View(c) {
     override fun onDraw(cv: Canvas) {
         val s = scale()
         cv.save()
-        cv.translate(ox(), oy() + OFF_Y * s)
+        if (labels) {
+            tp.color = 0xFFA0A0B0.toInt()
+            tp.textSize = 11f * s
+            tp.isFakeBoldText = true
+            tp.textAlign = Paint.Align.CENTER
+            tp.letterSpacing = 0.08f
+            val names = if (side == 0) listOf("FRENTE", "ESPALDA") else if (side == 1) listOf("FRENTE") else listOf("ESPALDA")
+            val offsL = offsets()
+            for (i in names.indices) {
+                val cx = ox() + (offsL[i] + 55f) * s
+                cv.drawText(names[i], cx, oy() + 12f * s, tp)
+            }
+        }
+        cv.translate(ox(), oy() + offY() * s)
         cv.scale(s, s)
         val offs = offsets()
         val gs = groups()
@@ -194,7 +212,7 @@ class BodyView(c: Context) : View(c) {
         if (ev.actionMasked == MotionEvent.ACTION_UP) {
             val s = scale()
             val x = (ev.x - ox()) / s
-            val y = (ev.y - oy()) / s - OFF_Y
+            val y = (ev.y - oy()) / s - offY()
             val offs = offsets()
             val gs = groups()
             for (gi in gs.indices.reversed()) {
