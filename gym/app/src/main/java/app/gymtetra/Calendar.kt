@@ -17,6 +17,8 @@ object Pal {
     val MUTED = Color.parseColor("#8A8A94")
     val ORANGE = Color.parseColor("#FF7A1A")
     val ON_ORANGE = Color.parseColor("#1A0F05")
+    val GREEN = Color.parseColor("#3DDC84")
+    val RED = Color.parseColor("#FF5A5F")
 }
 
 object MonthRenderer {
@@ -34,9 +36,9 @@ object MonthRenderer {
         MONTHS[month].replaceFirstChar { it.uppercase() } + " " + year
 
     /** Devuelve el día (1..31) bajo el toque, o null. */
-    fun hit(w: Float, h: Float, year: Int, month: Int, x: Float, y: Float): Int? {
+    fun hit(w: Float, h: Float, year: Int, month: Int, x: Float, y: Float, header: Boolean): Int? {
         val pad = w * 0.045f
-        val gridTop = h * 0.12f + h * 0.07f
+        val gridTop = (if (header) h * 0.12f else 0f) + h * 0.07f
         val colW = (w - 2 * pad) / 7f
         val cal = Calendar.getInstance()
         cal.set(year, month, 1)
@@ -51,7 +53,10 @@ object MonthRenderer {
         return if (d in 1..days) d else null
     }
 
-    fun draw(cv: Canvas, w: Float, h: Float, year: Int, month: Int, nav: Boolean, bg: Boolean) {
+    fun draw(
+        cv: Canvas, w: Float, h: Float, year: Int, month: Int,
+        nav: Boolean, bg: Boolean, header: Boolean = true
+    ) {
         if (bg) {
             p.style = Paint.Style.FILL
             p.color = Pal.CARD
@@ -59,20 +64,22 @@ object MonthRenderer {
             cv.drawRoundRect(0f, 0f, w, h, rr, rr, p)
         }
         val pad = w * 0.045f
-        val titleH = h * 0.12f
-        t.isFakeBoldText = true
-        t.color = Pal.TEXT
-        t.textSize = titleH * 0.48f
-        if (nav) {
-            t.textAlign = Paint.Align.CENTER
-            cv.drawText(title(year, month), w / 2f, titleH * 0.72f, t)
-            t.color = Pal.ORANGE
-            t.textSize = titleH * 0.7f
-            cv.drawText("‹", w * 0.12f, titleH * 0.76f, t)
-            cv.drawText("›", w * 0.88f, titleH * 0.76f, t)
-        } else {
-            t.textAlign = Paint.Align.LEFT
-            cv.drawText(title(year, month), pad, titleH * 0.72f, t)
+        val titleH = if (header) h * 0.12f else 0f
+        if (header) {
+            t.isFakeBoldText = true
+            t.color = Pal.TEXT
+            t.textSize = titleH * 0.48f
+            if (nav) {
+                t.textAlign = Paint.Align.CENTER
+                cv.drawText(title(year, month), w / 2f, titleH * 0.72f, t)
+                t.color = Pal.ORANGE
+                t.textSize = titleH * 0.7f
+                cv.drawText("‹", w * 0.12f, titleH * 0.76f, t)
+                cv.drawText("›", w * 0.88f, titleH * 0.76f, t)
+            } else {
+                t.textAlign = Paint.Align.LEFT
+                cv.drawText(title(year, month), pad, titleH * 0.72f, t)
+            }
         }
 
         val wdH = h * 0.07f
@@ -108,27 +115,37 @@ object MonthRenderer {
             val f = Store.fraction(key)
             val dow = if (col == 6) Calendar.SUNDAY else col + 2
             val big = f != null || Store.scheduled(dow)
-            val rad = if (big) r else r * 0.5f
 
-            p.style = Paint.Style.FILL
-            p.color = Pal.EMPTY
-            cv.drawCircle(cx, cy, rad, p)
-            if (f != null && f > 0f) {
-                p.color = Pal.ORANGE
-                if (f >= 0.999f) {
-                    cv.drawCircle(cx, cy, rad, p)
-                } else {
-                    oval.set(cx - rad, cy - rad, cx + rad, cy + rad)
-                    cv.drawArc(oval, -90f, 360f * f, true, p)
+            if (big) {
+                val sw = r * 0.42f
+                val rr = r - sw / 2f
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = sw
+                p.color = Pal.EMPTY
+                cv.drawCircle(cx, cy, rr, p)
+                if (f != null && f > 0f) {
+                    p.color = Pal.ORANGE
+                    if (f >= 0.999f) {
+                        cv.drawCircle(cx, cy, rr, p)
+                    } else {
+                        p.strokeCap = Paint.Cap.ROUND
+                        oval.set(cx - rr, cy - rr, cx + rr, cy + rr)
+                        cv.drawArc(oval, -90f, 360f * f, false, p)
+                        p.strokeCap = Paint.Cap.BUTT
+                    }
                 }
+            } else {
+                p.style = Paint.Style.FILL
+                p.color = Pal.EMPTY
+                cv.drawCircle(cx, cy, r * 0.28f, p)
             }
             if (key == today) {
                 p.style = Paint.Style.STROKE
-                p.strokeWidth = maxOf(2f, cell * 0.07f)
+                p.strokeWidth = maxOf(2f, cell * 0.05f)
                 p.color = Pal.TEXT
-                cv.drawCircle(cx, cy, rad + cell * 0.07f, p)
-                p.style = Paint.Style.FILL
+                cv.drawCircle(cx, cy, r + cell * 0.06f, p)
             }
+            p.style = Paint.Style.FILL
         }
     }
 }
@@ -136,6 +153,7 @@ object MonthRenderer {
 class CalendarView(c: Context) : View(c) {
     var year: Int
     var month: Int
+    var header: Boolean = true
     var onDay: ((Int, Int, Int) -> Unit)? = null
 
     init {
@@ -145,16 +163,16 @@ class CalendarView(c: Context) : View(c) {
     }
 
     override fun onDraw(canvas: Canvas) {
-        MonthRenderer.draw(canvas, width.toFloat(), height.toFloat(), year, month, true, false)
+        MonthRenderer.draw(canvas, width.toFloat(), height.toFloat(), year, month, header, false, header)
     }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) return true
         if (e.actionMasked == MotionEvent.ACTION_UP) {
-            if (e.y < height * 0.16f) {
+            if (header && e.y < height * 0.16f) {
                 if (e.x < width * 0.3f) shift(-1) else if (e.x > width * 0.7f) shift(1)
             } else {
-                val d = MonthRenderer.hit(width.toFloat(), height.toFloat(), year, month, e.x, e.y)
+                val d = MonthRenderer.hit(width.toFloat(), height.toFloat(), year, month, e.x, e.y, header)
                 if (d != null) onDay?.invoke(year, month, d)
             }
         }
