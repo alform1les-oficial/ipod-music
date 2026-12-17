@@ -50,7 +50,7 @@ class MainActivity : Activity() {
     private var curTab = 0
 
     private val stack = ArrayList<() -> View>()
-    private val handler = Handler(Looper.getMainLooper())
+    private val uiHandler = Handler(Looper.getMainLooper())
 
     private var curWeight = 0.0
     private var curReps = 10
@@ -394,11 +394,11 @@ class MainActivity : Activity() {
             override fun run() {
                 val t = if (el != null && el.openedAt > 0L) System.currentTimeMillis() - el.openedAt else 0L
                 timeTv.text = fmtDur(t)
-                handler.postDelayed(this, 1000)
+                uiHandler.postDelayed(this, 1000)
             }
         }
         homeTick = tick
-        handler.post(tick)
+        uiHandler.post(tick)
 
         val vals = ArrayList<Float?>()
         val labs = ArrayList<String>()
@@ -1329,9 +1329,9 @@ class MainActivity : Activity() {
     }
 
     private fun stopTicks() {
-        restTick?.let { handler.removeCallbacks(it) }
+        restTick?.let { uiHandler.removeCallbacks(it) }
         restTick = null
-        homeTick?.let { handler.removeCallbacks(it) }
+        homeTick?.let { uiHandler.removeCallbacks(it) }
         homeTick = null
         try {
             val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -1392,11 +1392,11 @@ class MainActivity : Activity() {
                 }
                 time.text = fmtTime(left)
                 rb?.progress = (1000L * left / maxOf(restTotal, left)).toInt()
-                handler.postDelayed(this, 200)
+                uiHandler.postDelayed(this, 200)
             }
         }
         restTick = tick
-        handler.post(tick)
+        uiHandler.post(tick)
         val sv = ScrollView(this)
         sv.isFillViewport = true
         sv.addView(col)
