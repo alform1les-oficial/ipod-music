@@ -4,9 +4,8 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#FF7A1A" android:pathData="M34,51h40v6h-40z" />
-    <path android:fillColor="#FF7A1A" android:pathData="M28,38h8v32h-8z" />
-    <path android:fillColor="#FF7A1A" android:pathData="M72,38h8v32h-8z" />
-    <path android:fillColor="#FF7A1A" android:pathData="M21,45h6v18h-6z" />
-    <path android:fillColor="#FF7A1A" android:pathData="M81,45h6v18h-6z" />
+    <path android:fillColor="#16161D" android:pathData="M42,22.5h24v3h-24zM36,25.5h6v3h-6zM66,25.5h6v3h-6zM33,28.5h3v3h-3zM72,28.5h3v3h-3zM30,31.5h3v3h-3zM75,31.5h3v3h-3zM30,34.5h3v3h-3zM75,34.5h3v3h-3zM30,37.5h3v3h-3zM75,37.5h3v3h-3zM30,40.5h3v3h-3zM75,40.5h3v3h-3zM30,43.5h3v3h-3zM42,43.5h3v3h-3zM63,43.5h3v3h-3zM75,43.5h3v3h-3zM30,46.5h3v3h-3zM42,46.5h3v3h-3zM63,46.5h3v3h-3zM75,46.5h3v3h-3zM30,49.5h3v3h-3zM75,49.5h3v3h-3zM33,52.5h3v3h-3zM72,52.5h3v3h-3zM36,55.5h3v3h-3zM69,55.5h3v3h-3zM39,58.5h30v3h-30zM36,61.5h3v3h-3zM69,61.5h3v3h-3zM33,64.5h3v3h-3zM42,64.5h3v3h-3zM72,64.5h3v3h-3zM33,67.5h3v3h-3zM42,67.5h3v3h-3zM72,67.5h3v3h-3zM33,70.5h3v3h-3zM42,70.5h3v3h-3zM72,70.5h3v3h-3zM36,73.5h6v3h-6zM72,73.5h3v3h-3zM39,76.5h3v3h-3zM51,76.5h6v3h-6zM69,76.5h3v3h-3zM36,79.5h3v3h-3zM51,79.5h6v3h-6zM69,79.5h3v3h-3zM39,82.5h12v3h-12zM57,82.5h12v3h-12z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M42,25.5h24v3h-24zM36,28.5h36v3h-36zM33,31.5h42v3h-42zM33,40.5h42v3h-42zM33,43.5h9v3h-9zM45,43.5h18v3h-18zM66,43.5h9v3h-9zM33,46.5h9v3h-9zM45,46.5h18v3h-18zM66,46.5h9v3h-9zM33,49.5h39v3h-39zM36,52.5h30v3h-30zM42,55.5h21v3h-21zM39,61.5h30v3h-30zM36,64.5h6v3h-6zM45,64.5h18v3h-18zM66,64.5h6v3h-6zM36,67.5h6v3h-6zM45,67.5h18v3h-18zM66,67.5h6v3h-6zM45,70.5h18v3h-18zM42,73.5h24v3h-24zM42,76.5h9v3h-9zM57,76.5h9v3h-9zM39,79.5h12v3h-12zM57,79.5h12v3h-12z" />
+    <path android:fillColor="#D2CFEE" android:pathData="M72,49.5h3v3h-3zM66,52.5h6v3h-6zM39,55.5h3v3h-3zM63,55.5h6v3h-6zM63,64.5h3v3h-3zM63,67.5h3v3h-3zM36,70.5h6v3h-6zM63,70.5h9v3h-9zM66,73.5h6v3h-6zM66,76.5h3v3h-3z" />
+    <path android:fillColor="#2B2B35" android:pathData="M33,34.5h42v3h-42zM33,37.5h42v3h-42z" />
 </vector>
