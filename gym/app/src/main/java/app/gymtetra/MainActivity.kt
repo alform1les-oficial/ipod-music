@@ -415,19 +415,36 @@ class MainActivity : Activity() {
         }
         val hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val night = hr >= 22 || hr < 6
+        val streak = Streak.current()
+        val tier = Streak.tier(streak)
+        val tierBase = tier != null && tier.min >= 14 && !night
         val hm = mascot(
-            84, if (night) "sleep" else "idle",
-            if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump"), null
+            84, if (night) "sleep" else if (tierBase) tier!!.anim else "idle",
+            if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump") +
+                (if (tier != null && !tierBase) listOf(tier.anim) else emptyList()), null
         )
+        val extra = (if (tier != null) tier.lines else Streak.small(streak))
         if (!Buddy.greeted) {
             Buddy.greeted = true
-            hm.react("wave", Buddy.greeting() + ". Soy tu GymBro. " + tip)
-            hm.say(Buddy.greeting() + ". Soy tu GymBro. " + tip, 8000)
+            if (tier != null && !night) {
+                val line = Buddy.pick(tier.lines) + " Racha: $streak días."
+                if (tier.intro != null) {
+                    val k = if (tier.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else tier.intro
+                    hm.playIntro(k, line)
+                } else {
+                    hm.react(tier.anim, line)
+                }
+            } else {
+                hm.react("wave", Buddy.greeting() + ". Soy tu GymBro. " + tip)
+                hm.say(Buddy.greeting() + ". Soy tu GymBro. " + tip, 8000)
+            }
         } else {
-            hm.say(if (Buddy.rnd.nextInt(2) == 0) tip else Buddy.pick(Msgs.home))
+            val r = Buddy.rnd.nextInt(3)
+            hm.say(if (r == 0) tip else if (r == 1 || extra.isEmpty()) Buddy.pick(Msgs.home) else Buddy.pick(extra))
         }
-        hm.tapLines = Msgs.home
+        hm.tapLines = Msgs.home + extra
         addView(hm, lp(-1, dp(84), 4))
+        if (streak > 0) addView(tv("Racha: $streak " + (if (streak == 1) "día" else "días"), 12f, Pal.MUTED), lp(top = 2))
 
         val c1 = card()
         val top = LinearLayout(act)
@@ -1260,9 +1277,11 @@ class MainActivity : Activity() {
         val mv = MascotView(this)
         mv.centered = true
         mv.bubbleOn = false
-        mv.base = "golden"
+        val ft = Streak.tier(Streak.current())
+        val form = ft?.form ?: "golden"
+        mv.base = Streak.loopName(form)
         mv.topRow = 0
-        mv.seq(Pair("transform", 1), Pair("golden", -1))
+        mv.seq(Pair(Streak.transformName(form), 1), Pair(Streak.loopName(form), -1))
         c.addView(mv, LinearLayout.LayoutParams(-1, dp(190)))
         val t1 = tv("¡Sesión terminada!", 22f, Pal.TEXT, true)
         t1.gravity = Gravity.CENTER

@@ -65,6 +65,24 @@ class MascotView(c: Context) : View(c) {
     var centered = false
     /** Primera fila que se dibuja; recorta el aire de arriba (0 = todo, para el aura). */
     var topRow = 6
+    /** Entrada animada: "glide", "drop" o "swing". */
+    private var intro: String? = null
+    private var introAt = 0L
+    private val introMs = 1700L
+    private val rope = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    fun playIntro(kind: String, text: String?) {
+        intro = kind
+        introAt = now()
+        bubble = null
+        layout = null
+        postDelayed({
+            intro = null
+            if (text != null) say(text, 7000)
+            invalidate()
+        }, introMs)
+        invalidate()
+    }
     /** Frases al tocarlo. */
     var tapLines: List<String> = Buddy.pokeLines
     var tapAnims: List<String> = Buddy.pokeAnims
@@ -112,6 +130,7 @@ class MascotView(c: Context) : View(c) {
         "lift", "curl", "squat", "point" -> 3
         "sleep", "rest" -> 3
         "sherlock", "cheer" -> 2
+        "hero", "acro" -> 3
         else -> 1
     }
 
@@ -214,6 +233,22 @@ class MascotView(c: Context) : View(c) {
         'r' -> 0xFFFF5A5F.toInt()
         's' -> 0xFFA3E635.toInt()
         'z' -> 0xFFD7F5FF.toInt()
+        'C' -> 0xFF7A46BE.toInt()
+        'c' -> 0xFF46267A.toInt()
+        'M' -> 0xFFECEDF4.toInt()
+        'e' -> 0xFF3078FF.toInt()
+        'f' -> 0xFFA5D4FF.toInt()
+        'g' -> 0xFFE4283E.toInt()
+        'm' -> 0xFFFF969B.toInt()
+        'i' -> 0xFFCDD4E8.toInt()
+        'o' -> 0xFFFAFCFF.toInt()
+        'x' -> 0xFF7882AF.toInt()
+        'U' -> 0xCD6EB9FF.toInt()
+        'V' -> 0x73286EFF.toInt()
+        'R' -> 0xCDFF786E.toInt()
+        'Q' -> 0x73E11E32.toInt()
+        'I' -> 0xCDF0F4FF.toInt()
+        'O' -> 0x73AAB6EB.toInt()
         'b' -> 0xFFBFE9FF.toInt()
         'u' -> 0xCDFFEC78.toInt()
         'v' -> 0x6EFFC828.toInt()
@@ -243,16 +278,55 @@ class MascotView(c: Context) : View(c) {
         val sw = gw * u
         val ox = if (centered) (width - sw) / 2 else paddingLeft + dpi(4)
         val oy = height - (gh - 1) * u
+        var offX = 0f
+        var offY = 0f
+        var flip = false
+        var ropeFrom: FloatArray? = null
+        val cxs = ox + sw / 2f
+        val topY = (oy + topRow * u).toFloat()
+        val itk = intro
+        if (itk != null) {
+            val t = ((now() - introAt).toFloat() / introMs).coerceIn(0f, 1f)
+            val e = 1f - (1f - t) * (1f - t)
+            val h = height.toFloat()
+            when (itk) {
+                "glide" -> {
+                    offY = -(1f - e) * h * 1.2f
+                    offX = Math.sin(t * Math.PI * 3).toFloat() * (1f - t) * dpi(80)
+                }
+                "drop" -> {
+                    offY = -(1f - e) * h * 1.2f
+                    flip = t < 0.88f
+                    ropeFrom = floatArrayOf(cxs, 0f, cxs, topY + offY + u)
+                }
+                "swing" -> {
+                    val l = h * 1.05f
+                    val a = 0.95f * (1f - t) * Math.cos(t * Math.PI * 2.5).toFloat()
+                    offX = l * Math.sin(a.toDouble()).toFloat()
+                    offY = l * Math.cos(a.toDouble()).toFloat() - l
+                    ropeFrom = floatArrayOf(cxs, topY - l, cxs + offX, topY + offY + u)
+                }
+            }
+        }
+        val rp = ropeFrom
+        if (rp != null) {
+            rope.color = 0xFFE8E8F0.toInt()
+            rope.strokeWidth = maxOf(2f, u * 0.5f)
+            cv.drawLine(rp[0], rp[1], rp[2], rp[3], rope)
+        }
+        cv.save()
+        cv.translate(offX, offY)
         for (y in topRow until gh - 1) {
+            val ry = if (flip) topRow + gh - 2 - y else y
             var x = 0
             while (x < gw) {
-                val ch = f[y * gw + x]
+                val ch = f[ry * gw + x]
                 if (ch == '.') {
                     x++
                     continue
                 }
                 var x1 = x + 1
-                while (x1 < gw && f[y * gw + x1] == ch) x1++
+                while (x1 < gw && f[ry * gw + x1] == ch) x1++
                 px.color = col(ch)
                 cv.drawRect(
                     (ox + x * u).toFloat(), (oy + y * u).toFloat(),
@@ -261,7 +335,8 @@ class MascotView(c: Context) : View(c) {
                 x = x1
             }
         }
-        drawBubble(cv, ox + sw, oy + topRow * u, u)
+        cv.restore()
+        if (intro == null) drawBubble(cv, ox + sw, oy + topRow * u, u)
     }
 
     private fun dpi(v: Int): Int = (v * resources.displayMetrics.density).toInt()
@@ -296,4 +371,44 @@ class MascotView(c: Context) : View(c) {
         l.draw(cv)
         cv.restore()
     }
+}
+
+/** Racha de días seguidos entrenando y sus guiños. */
+object Streak {
+    class Tier(
+        val min: Int, val anim: String, val intro: String?, val form: String,
+        val lines: List<String>
+    )
+
+    val TIERS = listOf(
+        Tier(7, "clone", null, "golden", listOf("¡Clon de sombra! Entre dos pesa menos.", "Mi clon cuenta las series.", "Una semana seguida. ¡Eso es!")),
+        Tier(14, "hero", "glide", "golden", listOf("El señor de la noche ♪", "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más.")),
+        Tier(21, "acro", "drop", "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series.")),
+        Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel.")),
+        Tier(45, "red", null, "red", listOf("45 días. Modo rojo divino.", "El aura se puso roja. No pares.", "Fuerza de otro mundo.")),
+        Tier(60, "ui", null, "ui", listOf("Dos meses. El cuerpo ya sabe qué hacer.", "Instinto superior activado.", "Sin pensar, solo entrenar."))
+    )
+
+    fun current(): Int {
+        val days = HashSet<String>()
+        for (l in Store.logs) if (l.active()) days.add(l.date)
+        val c = Calendar.getInstance()
+        if (Store.keyOf(c) !in days) c.add(Calendar.DAY_OF_MONTH, -1)
+        var n = 0
+        while (Store.keyOf(c) in days) {
+            n++
+            c.add(Calendar.DAY_OF_MONTH, -1)
+        }
+        return n
+    }
+
+    fun tier(streak: Int): Tier? = TIERS.lastOrNull { streak >= it.min }
+
+    fun small(n: Int): List<String> = when {
+        n >= 2 -> listOf("Racha de $n días. No la cortes.", "$n días seguidos. Sigue así.")
+        else -> emptyList()
+    }
+
+    fun transformName(form: String) = if (form == "golden") "transform" else "transform_$form"
+    fun loopName(form: String) = if (form == "golden") "golden" else form
 }
