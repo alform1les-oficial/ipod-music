@@ -46,6 +46,7 @@ class MainActivity : Activity() {
     private lateinit var content: FrameLayout
     private lateinit var nav: LinearLayout
     private val navItems = ArrayList<TextView>()
+    private val navIcons = ArrayList<NavIcon>()
     private val tabNames = arrayOf("Inicio", "Actividad", "Rutinas", "Progreso")
     private var curTab = 0
 
@@ -119,7 +120,7 @@ class MainActivity : Activity() {
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         nav = buildNav()
-        root.addView(nav, LinearLayout.LayoutParams(-1, dp(58)))
+        root.addView(nav, LinearLayout.LayoutParams(-1, dp(64)))
         setContentView(root)
         go { tabRoot(curTab) }
     }
@@ -138,14 +139,21 @@ class MainActivity : Activity() {
         val n = LinearLayout(this)
         n.setBackgroundColor(Pal.CARD)
         for (i in tabNames.indices) {
-            val t = tv(tabNames[i], 13f, Pal.MUTED, true)
+            val col = LinearLayout(this)
+            col.orientation = LinearLayout.VERTICAL
+            col.gravity = Gravity.CENTER
+            val ic = NavIcon(this, i)
+            col.addView(ic, LinearLayout.LayoutParams(dp(24), dp(24)))
+            val t = tv(tabNames[i], 11f, Pal.MUTED, true)
             t.gravity = Gravity.CENTER
-            t.setOnClickListener {
+            col.addView(t, lp(top = 2))
+            col.setOnClickListener {
                 buzz()
                 tab(i)
             }
-            n.addView(t, LinearLayout.LayoutParams(0, -1, 1f))
+            n.addView(col, LinearLayout.LayoutParams(0, -1, 1f))
             navItems.add(t)
+            navIcons.add(ic)
         }
         return n
     }
@@ -168,7 +176,11 @@ class MainActivity : Activity() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         content.removeAllViews()
         nav.visibility = if (stack.size == 1) View.VISIBLE else View.GONE
-        for ((i, t) in navItems.withIndex()) t.setTextColor(if (i == curTab) Pal.ORANGE else Pal.MUTED)
+        for ((i, t) in navItems.withIndex()) {
+            val col = if (i == curTab) Pal.ORANGE else Pal.MUTED
+            t.setTextColor(col)
+            navIcons[i].color = col
+        }
         content.addView(stack.last().invoke())
     }
 
@@ -408,6 +420,17 @@ class MainActivity : Activity() {
         c2.addView(tv("% de series hechas por día", 12f, Pal.MUTED), lp(top = 2))
         c2.addView(AreaChartView(act, vals, labs), lp(-1, dp(170), 10))
         addView(c2, lp(top = 12))
+
+        addView(tv("Calendario", 13f, Pal.MUTED), lp(top = 18))
+        addView(tv("Toca un día para ver, corregir, añadir o borrar.", 12f, Pal.MUTED), lp(top = 2))
+        val cal = CalendarView(act)
+        cal.header = true
+        cal.onDay = { y, m, d -> go { dayView(Store.key(y, m, d)) } }
+        val side = resources.displayMetrics.widthPixels - dp(32)
+        val wrap = card()
+        wrap.setPadding(dp(8), dp(8), dp(8), dp(8))
+        wrap.addView(cal, LinearLayout.LayoutParams(-1, (side * 1.02f).toInt()))
+        addView(wrap, lp(top = 8))
     }
 
     private fun startRoutine(r: Routine) {
@@ -485,13 +508,23 @@ class MainActivity : Activity() {
             for (m in ordered) {
                 val c = card()
                 val st = muscleState(m, rows)
-                c.addView(tv(m, 17f, Pal.TEXT, true))
-                c.addView(tv(st.first, 13f, st.second, true), lp(top = 2))
+                val head = LinearLayout(act)
+                val txt = LinearLayout(act)
+                txt.orientation = LinearLayout.VERTICAL
+                txt.addView(tv(m, 17f, Pal.TEXT, true))
+                txt.addView(tv(st.first, 13f, st.second, true), lp(top = 2))
+                head.addView(txt, lp(0, -2, 0, 1f))
+                val fig = BodyView(act)
+                fig.side = Body.sideOf(m)
+                fig.selected = setOf(m)
+                fig.hiColor = if (st.second == Pal.MUTED) Pal.ORANGE else st.second
+                head.addView(fig, LinearLayout.LayoutParams(dp(44), dp(92)))
+                c.addView(head)
                 val wk = Store.muscleWeek(m, mon)
                 val f = if (wk.second > 0) wk.first.toFloat() / wk.second else 0f
-                c.addView(bar(f), lp(-1, dp(8), 14))
+                c.addView(bar(f), lp(-1, dp(8), 8))
                 c.addView(tv("${wk.first}/${wk.second} series en la semana", 12f, Pal.MUTED), lp(top = 4))
-                val p = LinearLayout.LayoutParams(dp(160), -2)
+                val p = LinearLayout.LayoutParams(dp(190), -2)
                 p.rightMargin = dp(10)
                 row.addView(c, p)
             }
@@ -652,97 +685,145 @@ class MainActivity : Activity() {
         }, lp(top = 24))
     }
 
+    private class Draft(
+        var name: String, var note: String, var sets: String, var reps: String,
+        var rest: String, var weight: String, val sel: HashSet<String>
+    )
+
+    private var draft: Draft? = null
+
     private fun exerciseDialog(r: Routine, e: Exercise?) {
-        val box = LinearLayout(this)
-        box.orientation = LinearLayout.VERTICAL
-        box.setPadding(dp(20), dp(8), dp(20), 0)
-        val cap = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
-        val fName = field("Nombre (ej. Prensa de pierna)", e?.name ?: "", cap)
-        val fNote = field("Nota (opcional)", e?.note ?: "", cap)
-        val fSets = field("Series", (e?.sets ?: 3).toString(), InputType.TYPE_CLASS_NUMBER)
-        val fReps = field("Repeticiones", (e?.reps ?: 10).toString(), InputType.TYPE_CLASS_NUMBER)
-        val fRest = field("Descanso (segundos)", (e?.rest ?: 120).toString(), InputType.TYPE_CLASS_NUMBER)
-        val fW = field(
-            "Peso inicial (kg)", fmtKg(e?.weight ?: 0.0),
-            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        draft = Draft(
+            e?.name ?: "", e?.note ?: "", (e?.sets ?: 3).toString(), (e?.reps ?: 10).toString(),
+            (e?.rest ?: 120).toString(), fmtKg(e?.weight ?: 0.0), HashSet(e?.muscles ?: emptyList<String>())
         )
-        box.addView(fName, lp())
-        box.addView(fNote, lp())
+        go { exerciseEditView(r, e) }
+    }
 
-        box.addView(tv("Músculos que trabaja", 12f, Pal.MUTED), lp(top = 10))
-        val sel = HashSet<String>()
-        if (e != null) sel.addAll(e.muscles)
-        var rowL: LinearLayout? = null
-        for ((i, m) in MUSCLES.withIndex()) {
-            if (i % 3 == 0) {
-                rowL = LinearLayout(this)
-                box.addView(rowL, lp(top = 4))
+    private fun watch(f: EditText, set: (String) -> Unit) {
+        f.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                set(s?.toString() ?: "")
             }
-            val chip = tv(m, 12f, Pal.TEXT, true)
-            chip.gravity = Gravity.CENTER
-            chip.setPadding(dp(2), dp(10), dp(2), dp(10))
-            fun paint() {
-                val on = m in sel
-                chip.background = round(if (on) Pal.ORANGE else Pal.EMPTY, 10)
-                chip.setTextColor(if (on) Pal.ON_ORANGE else Pal.TEXT)
-            }
-            paint()
-            chip.setOnClickListener {
-                if (m in sel) sel.remove(m) else sel.add(m)
-                paint()
-            }
-            val p = lp(0, -2, 0, 1f)
-            p.rightMargin = dp(4)
-            rowL!!.addView(chip, p)
-        }
+        })
+    }
 
-        box.addView(tv("Series", 12f, Pal.MUTED), lp(top = 12))
-        box.addView(fSets, lp())
-        box.addView(tv("Repeticiones", 12f, Pal.MUTED), lp(top = 8))
-        box.addView(fReps, lp())
-        box.addView(tv("Descanso entre series (segundos)", 12f, Pal.MUTED), lp(top = 8))
-        box.addView(fRest, lp())
-        box.addView(tv("Peso inicial (kg)", 12f, Pal.MUTED), lp(top = 8))
-        box.addView(fW, lp())
-        val sv = ScrollView(this)
-        sv.addView(box)
+    private fun exerciseEditView(r: Routine, e: Exercise?): View =
+        page(if (e == null) "Nuevo ejercicio" else "Editar ejercicio", true) {
+            val d = draft ?: Draft("", "", "3", "10", "120", "0", HashSet())
+            draft = d
+            val cap = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            val fName = field("Nombre (ej. Prensa de pierna)", d.name, cap)
+            val fNote = field("Nota (opcional)", d.note, cap)
+            val fSets = field("Series", d.sets, InputType.TYPE_CLASS_NUMBER)
+            val fReps = field("Repeticiones", d.reps, InputType.TYPE_CLASS_NUMBER)
+            val fRest = field("Descanso (segundos)", d.rest, InputType.TYPE_CLASS_NUMBER)
+            val fW = field(
+                "Peso inicial (kg)", d.weight,
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            )
+            watch(fName) { d.name = it }
+            watch(fNote) { d.note = it }
+            watch(fSets) { d.sets = it }
+            watch(fReps) { d.reps = it }
+            watch(fRest) { d.rest = it }
+            watch(fW) { d.weight = it }
+            addView(fName, lp(top = 8))
+            addView(fNote, lp())
 
-        val b = AlertDialog.Builder(this)
-            .setTitle(if (e == null) "Nuevo ejercicio" else "Editar ejercicio")
-            .setView(sv)
-            .setPositiveButton("Guardar") { _, _ ->
-                val nm = fName.text.toString().trim().ifBlank { "Ejercicio" }
-                val sets = (fSets.text.toString().toIntOrNull() ?: 3).coerceIn(1, 20)
-                val reps = (fReps.text.toString().toIntOrNull() ?: 10).coerceIn(1, 100)
-                val rest = (fRest.text.toString().toIntOrNull() ?: 120).coerceIn(10, 1800)
-                val w = fW.text.toString().replace(',', '.').toDoubleOrNull() ?: 0.0
-                val muscles = MUSCLES.filter { it in sel }.toMutableList()
+            addView(tv("Músculos que trabaja", 13f, Pal.MUTED), lp(top = 14))
+            addView(tv("Toca el cuerpo o los botones.", 12f, Pal.MUTED), lp(top = 2))
+            val bodyCard = card()
+            val side = resources.displayMetrics.widthPixels - dp(64)
+            val body = BodyView(act)
+            body.selected = d.sel
+            bodyCard.addView(body, LinearLayout.LayoutParams(-1, (side * 210f / 220f).toInt()))
+            val lbl = tv("", 14f, Pal.ORANGE, true)
+            lbl.gravity = Gravity.CENTER
+            bodyCard.addView(lbl, lp(top = 6))
+            addView(bodyCard, lp(top = 8))
+
+            val chips = ArrayList<Pair<String, TextView>>()
+            fun refresh() {
+                body.selected = HashSet(d.sel)
+                body.invalidate()
+                val names = MUSCLES.filter { it in d.sel }
+                lbl.text = if (names.isEmpty()) "Ninguno seleccionado" else names.joinToString(" · ")
+                for ((m, chip) in chips) {
+                    val on = m in d.sel
+                    chip.background = round(if (on) Pal.ORANGE else Pal.EMPTY, 10)
+                    chip.setTextColor(if (on) Pal.ON_ORANGE else Pal.TEXT)
+                }
+            }
+            fun toggle(m: String) {
+                buzz()
+                if (m in d.sel) d.sel.remove(m) else d.sel.add(m)
+                refresh()
+            }
+            body.onTap = { m -> toggle(m) }
+            var rowL: LinearLayout? = null
+            for ((i, m) in MUSCLES.withIndex()) {
+                if (i % 3 == 0) {
+                    rowL = LinearLayout(act)
+                    addView(rowL, lp(top = 6))
+                }
+                val chip = tv(m, 12f, Pal.TEXT, true)
+                chip.gravity = Gravity.CENTER
+                chip.setPadding(dp(2), dp(11), dp(2), dp(11))
+                chip.setOnClickListener { toggle(m) }
+                chips.add(Pair(m, chip))
+                val p = lp(0, -2, 0, 1f)
+                p.rightMargin = dp(4)
+                rowL!!.addView(chip, p)
+            }
+            refresh()
+
+            addView(tv("Series", 12f, Pal.MUTED), lp(top = 16))
+            addView(fSets, lp())
+            addView(tv("Repeticiones", 12f, Pal.MUTED), lp(top = 8))
+            addView(fReps, lp())
+            addView(tv("Descanso entre series (segundos)", 12f, Pal.MUTED), lp(top = 8))
+            addView(fRest, lp())
+            addView(tv("Peso inicial (kg)", 12f, Pal.MUTED), lp(top = 8))
+            addView(fW, lp())
+
+            addView(btn("Guardar") {
+                val nm = d.name.trim().ifBlank { "Ejercicio" }
+                val sets = (d.sets.toIntOrNull() ?: 3).coerceIn(1, 20)
+                val reps = (d.reps.toIntOrNull() ?: 10).coerceIn(1, 100)
+                val rest = (d.rest.toIntOrNull() ?: 120).coerceIn(10, 1800)
+                val w = d.weight.replace(',', '.').toDoubleOrNull() ?: 0.0
+                val muscles = MUSCLES.filter { it in d.sel }.toMutableList()
                 if (e == null) {
-                    r.exercises.add(
-                        Exercise(Store.newId(), nm, muscles, fNote.text.toString().trim(), sets, reps, rest, w)
-                    )
+                    r.exercises.add(Exercise(Store.newId(), nm, muscles, d.note.trim(), sets, reps, rest, w))
                 } else {
                     e.name = nm
                     e.muscles = muscles
-                    e.note = fNote.text.toString().trim()
+                    e.note = d.note.trim()
                     e.sets = sets
                     e.reps = reps
                     e.rest = rest
                     e.weight = w
                 }
                 Store.save()
-                render()
-            }
-            .setNegativeButton("Cancelar", null)
-        if (e != null) {
-            b.setNeutralButton("Borrar") { _, _ ->
-                r.exercises.remove(e)
-                Store.save()
-                render()
+                draft = null
+                goBack()
+            }, lp(top = 20))
+            addView(btn("Cancelar", false, 15f) {
+                draft = null
+                goBack()
+            }, lp(top = 10))
+            if (e != null) {
+                addView(btn("Borrar ejercicio", false, 14f) {
+                    r.exercises.remove(e)
+                    Store.save()
+                    draft = null
+                    goBack()
+                }, lp(top = 10))
             }
         }
-        b.show()
-    }
 
     // ---------- detalle de un día ----------
 
