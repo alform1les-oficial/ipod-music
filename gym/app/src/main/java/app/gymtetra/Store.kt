@@ -139,20 +139,20 @@ object Store {
         Pal.ORANGE = ACCENTS[accent]
     }
 
-    fun setWeekSunday(v: Boolean) {
+    fun changeWeekStart(v: Boolean) {
         weekSunday = v
         prefs().edit().putBoolean("weekSunday", v).apply()
         save()
     }
 
-    fun setAccent(i: Int) {
+    fun changeAccent(i: Int) {
         accent = i.coerceIn(0, ACCENTS.size - 1)
         Pal.ORANGE = ACCENTS[accent]
         prefs().edit().putInt("accent", accent).apply()
         save()
     }
 
-    fun setTourDone(v: Boolean) {
+    fun changeTourDone(v: Boolean) {
         tourDone = v
         prefs().edit().putBoolean("tourDone", v).apply()
     }

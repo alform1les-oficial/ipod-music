@@ -1083,7 +1083,7 @@ class MainActivity : Activity() {
         for ((i, nm) in listOf("Lunes", "Domingo").withIndex()) {
             val sel = (i == 1) == Store.weekSunday
             val b = btn(nm, sel, 15f) {
-                Store.setWeekSunday(i == 1)
+                Store.changeWeekStart(i == 1)
                 render()
             }
             val p = lp(0, -2, 0, 1f)
@@ -1110,7 +1110,7 @@ class MainActivity : Activity() {
             cell.addView(dot, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
             cell.setOnClickListener {
                 buzz()
-                Store.setAccent(i)
+                Store.changeAccent(i)
                 render()
             }
             rowL!!.addView(cell, lp(0, dp(52), 0, 1f))
@@ -1162,7 +1162,7 @@ class MainActivity : Activity() {
         val v = tourView
         if (h != null && v != null) h.removeView(v)
         tourView = null
-        if (!Store.tourDone) Store.setTourDone(true)
+        if (!Store.tourDone) Store.changeTourDone(true)
     }
 
     private fun showTourStep(h: FrameLayout, i: Int) {
