@@ -71,6 +71,7 @@ object Store {
     fun init(c: Context) {
         if (ctx != null) return
         ctx = c.applicationContext
+        loadPrefs()
         val f = file()
         if (f.exists()) {
             try {
@@ -100,10 +101,60 @@ object Store {
     }
 
     /** Lunes de la semana que contiene la fecha dada. */
+    /** Primer día de la semana de la fecha dada (según el ajuste: lunes o domingo). */
     fun mondayOf(k: String): Calendar {
         val c = parseKey(k)
-        c.add(Calendar.DAY_OF_MONTH, -((c.get(Calendar.DAY_OF_WEEK) + 5) % 7))
+        c.add(Calendar.DAY_OF_MONTH, -((c.get(Calendar.DAY_OF_WEEK) - firstDow() + 7) % 7))
         return c
+    }
+
+    // ---------- ajustes ----------
+
+    val DOW3 = arrayOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb")
+    val ACCENTS = intArrayOf(
+        0xFFFF7A1A.toInt(), 0xFFFF5A5F.toInt(), 0xFFFFC531.toInt(), 0xFFA3E635.toInt(),
+        0xFF22D3EE.toInt(), 0xFF4C8DFF.toInt(), 0xFFA78BFA.toInt(), 0xFFFF6FB5.toInt()
+    )
+    val ACCENT_NAMES = arrayOf("Naranja", "Rojo", "Amarillo", "Lima", "Cian", "Azul", "Violeta", "Rosa")
+
+    var weekSunday = false
+    var accent = 0
+    var tourDone = false
+
+    fun firstDow(): Int = if (weekSunday) Calendar.SUNDAY else Calendar.MONDAY
+
+    /** Días de la semana (constantes de Calendar) en el orden en que se muestran. */
+    fun weekDows(): List<Int> = (0..6).map { ((firstDow() - 1 + it) % 7) + 1 }
+
+    private fun prefs() = ctx!!.getSharedPreferences("gymbro", Context.MODE_PRIVATE)
+
+    private fun loadPrefs() {
+        try {
+            val p = prefs()
+            weekSunday = p.getBoolean("weekSunday", false)
+            accent = p.getInt("accent", 0).coerceIn(0, ACCENTS.size - 1)
+            tourDone = p.getBoolean("tourDone", false)
+        } catch (e: Exception) {
+        }
+        Pal.ORANGE = ACCENTS[accent]
+    }
+
+    fun setWeekSunday(v: Boolean) {
+        weekSunday = v
+        prefs().edit().putBoolean("weekSunday", v).apply()
+        save()
+    }
+
+    fun setAccent(i: Int) {
+        accent = i.coerceIn(0, ACCENTS.size - 1)
+        Pal.ORANGE = ACCENTS[accent]
+        prefs().edit().putInt("accent", accent).apply()
+        save()
+    }
+
+    fun setTourDone(v: Boolean) {
+        tourDone = v
+        prefs().edit().putBoolean("tourDone", v).apply()
     }
 
     // ---------- consultas ----------

@@ -46,6 +46,17 @@ class NavIcon(c: Context, private val kind: Int) : View(c) {
                 path.moveTo(3.5f, 12f); path.lineTo(4.5f, 12f)
                 path.moveTo(3.5f, 18f); path.lineTo(4.5f, 18f)
             }
+            4 -> { // ajustes: engranaje
+                path.addCircle(12f, 12f, 3.2f, Path.Direction.CW)
+                path.addCircle(12f, 12f, 7f, Path.Direction.CW)
+                for (k in 0..7) {
+                    val a = Math.PI / 4.0 * k
+                    val c = Math.cos(a).toFloat()
+                    val sn = Math.sin(a).toFloat()
+                    path.moveTo(12f + c * 8.8f, 12f + sn * 8.8f)
+                    path.lineTo(12f + c * 11f, 12f + sn * 11f)
+                }
+            }
             else -> { // progreso: barras
                 path.moveTo(5f, 20f); path.lineTo(5f, 13f)
                 path.moveTo(12f, 20f); path.lineTo(12f, 5f)

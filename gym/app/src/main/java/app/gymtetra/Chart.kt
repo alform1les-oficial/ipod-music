@@ -172,7 +172,7 @@ class AreaChartView(
 
         val grad = LinearGradient(
             0f, top, 0f, bottom,
-            Color.argb(120, 255, 122, 26), Color.argb(8, 255, 122, 26), Shader.TileMode.CLAMP
+            Color.argb(120, Color.red(Pal.ORANGE), Color.green(Pal.ORANGE), Color.blue(Pal.ORANGE)), Color.argb(8, Color.red(Pal.ORANGE), Color.green(Pal.ORANGE), Color.blue(Pal.ORANGE)), Shader.TileMode.CLAMP
         )
         var i = 0
         while (i < n) {

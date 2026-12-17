@@ -15,7 +15,7 @@ object Pal {
     val EMPTY = Color.parseColor("#2C2C34")
     val TEXT = Color.parseColor("#F2F2F4")
     val MUTED = Color.parseColor("#8A8A94")
-    val ORANGE = Color.parseColor("#FF7A1A")
+    var ORANGE = Color.parseColor("#FF7A1A")
     val ON_ORANGE = Color.parseColor("#1A0F05")
     val GREEN = Color.parseColor("#3DDC84")
     val RED = Color.parseColor("#FF5A5F")
@@ -26,7 +26,6 @@ object MonthRenderer {
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
     )
-    private val WD = arrayOf("L", "M", "X", "J", "V", "S", "D")
 
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val t = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -42,7 +41,7 @@ object MonthRenderer {
         val colW = (w - 2 * pad) / 7f
         val cal = Calendar.getInstance()
         cal.set(year, month, 1)
-        val first = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val first = (cal.get(Calendar.DAY_OF_WEEK) - Store.firstDow() + 7) % 7
         val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val rows = (first + days + 6) / 7
         val gridH = h - gridTop - pad
@@ -90,12 +89,12 @@ object MonthRenderer {
         t.textSize = wdH * 0.6f
         t.textAlign = Paint.Align.CENTER
         for (i in 0..6) {
-            cv.drawText(WD[i], gx + colW * (i + 0.5f), titleH + wdH * 0.72f, t)
+            cv.drawText(Store.DOW3[Store.weekDows()[i] - 1], gx + colW * (i + 0.5f), titleH + wdH * 0.72f, t)
         }
 
         val cal = Calendar.getInstance()
         cal.set(year, month, 1)
-        val first = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
+        val first = (cal.get(Calendar.DAY_OF_WEEK) - Store.firstDow() + 7) % 7
         val days = cal.getActualMaximum(Calendar.DAY_OF_MONTH)
         val rows = (first + days + 6) / 7
         val gridTop = titleH + wdH

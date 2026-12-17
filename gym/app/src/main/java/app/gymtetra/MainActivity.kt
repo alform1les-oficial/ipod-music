@@ -47,7 +47,9 @@ class MainActivity : Activity() {
     private lateinit var nav: LinearLayout
     private val navItems = ArrayList<TextView>()
     private val navIcons = ArrayList<NavIcon>()
-    private val tabNames = arrayOf("Inicio", "Actividad", "Rutinas", "Progreso")
+    private var host: FrameLayout? = null
+    private var tourView: View? = null
+    private val tabNames = arrayOf("Inicio", "Actividad", "Rutinas", "Progreso", "Ajustes")
     private var curTab = 0
 
     private val stack = ArrayList<() -> View>()
@@ -121,8 +123,12 @@ class MainActivity : Activity() {
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
         nav = buildNav()
         root.addView(nav, LinearLayout.LayoutParams(-1, dp(64)))
-        setContentView(root)
+        val frame = FrameLayout(this)
+        frame.addView(root, FrameLayout.LayoutParams(-1, -1))
+        host = frame
+        setContentView(frame)
         go { tabRoot(curTab) }
+        if (!Store.tourDone) frame.post { startTour() }
     }
 
     override fun onResume() {
@@ -132,6 +138,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
+        if (tourView != null) {
+            endTour()
+            return
+        }
         goBack()
     }
 
@@ -162,7 +172,8 @@ class MainActivity : Activity() {
         0 -> homeView()
         1 -> activityView()
         2 -> routinesView()
-        else -> progressTab()
+        3 -> progressTab()
+        else -> settingsView()
     }
 
     private fun tab(i: Int) {
@@ -364,7 +375,7 @@ class MainActivity : Activity() {
         val cc = monday.clone() as Calendar
         for (i in 0..6) {
             vals.add(Store.dayValue(Store.keyOf(cc)))
-            labs.add(dayLetters[i])
+            labs.add(Store.DOW3[cc.get(Calendar.DAY_OF_WEEK) - 1])
             cc.add(Calendar.DAY_OF_MONTH, 1)
         }
     }
@@ -582,6 +593,34 @@ class MainActivity : Activity() {
 
     // ---------- rutinas ----------
 
+    /** Siete rectángulos pequeños (Lun … Dom); se iluminan solo los días de la rutina. */
+    private fun dayStrip(days: MutableSet<Int>, editable: Boolean, onChange: () -> Unit = {}): LinearLayout {
+        val row = LinearLayout(this)
+        for (dow in Store.weekDows()) {
+            val chip = tv(Store.DOW3[dow - 1], 11f, Pal.TEXT, true)
+            chip.gravity = Gravity.CENTER
+            chip.setPadding(0, dp(8), 0, dp(8))
+            fun paint() {
+                val on = dow in days
+                chip.background = round(if (on) Pal.ORANGE else Pal.EMPTY, 6)
+                chip.setTextColor(if (on) Pal.ON_ORANGE else Pal.MUTED)
+            }
+            paint()
+            if (editable) {
+                chip.setOnClickListener {
+                    buzz()
+                    if (dow in days) days.remove(dow) else days.add(dow)
+                    onChange()
+                    paint()
+                }
+            }
+            val p = lp(0, -2, 0, 1f)
+            p.rightMargin = dp(3)
+            row.addView(chip, p)
+        }
+        return row
+    }
+
     private fun routinesView(): View = page("Rutinas", false) {
         if (Store.routines.isEmpty()) {
             addView(tv("Aún no tienes rutinas.", 15f, Pal.MUTED), lp(top = 16))
@@ -589,10 +628,8 @@ class MainActivity : Activity() {
         for (r in Store.routines) {
             val c = card()
             c.addView(tv(r.name, 18f, Pal.TEXT, true))
-            val days = (0..6).filter { val d = if (it == 6) Calendar.SUNDAY else it + 2; d in r.days }
-                .joinToString(" ") { dayLetters[it] }
-            val sub = (if (days.isEmpty()) "Sin días" else days) + " · " + r.exercises.size + " ejercicios"
-            c.addView(tv(sub, 13f, Pal.MUTED), lp(top = 2))
+            c.addView(tv(r.exercises.size.toString() + " ejercicios", 13f, Pal.MUTED), lp(top = 2))
+            c.addView(dayStrip(r.days, false), lp(top = 10))
             c.addView(btn("Entrenar", true, 14f) { startRoutine(r) }, lp(top = 10))
             c.setOnClickListener { go { editorView(r) } }
             addView(c, lp(top = 12))
@@ -618,29 +655,7 @@ class MainActivity : Activity() {
         addView(name, lp(top = 8))
 
         addView(tv("Días de entrenamiento", 13f, Pal.MUTED), lp(top = 14))
-        val row = LinearLayout(act)
-        for (i in 0..6) {
-            val dow = if (i == 6) Calendar.SUNDAY else i + 2
-            val chip = tv(dayLetters[i], 15f, Pal.TEXT, true)
-            chip.gravity = Gravity.CENTER
-            chip.setPadding(0, dp(12), 0, dp(12))
-            fun paint() {
-                val on = dow in r.days
-                chip.background = round(if (on) Pal.ORANGE else Pal.EMPTY, 10)
-                chip.setTextColor(if (on) Pal.ON_ORANGE else Pal.TEXT)
-            }
-            paint()
-            chip.setOnClickListener {
-                buzz()
-                if (dow in r.days) r.days.remove(dow) else r.days.add(dow)
-                Store.save()
-                paint()
-            }
-            val p = lp(0, -2, 0, 1f)
-            p.rightMargin = dp(4)
-            row.addView(chip, p)
-        }
-        addView(row, lp(top = 6))
+        addView(dayStrip(r.days, true) { Store.save() }, lp(top = 6))
 
         addView(tv("Ejercicios", 13f, Pal.MUTED), lp(top = 18))
         for ((i, e) in r.exercises.withIndex()) {
@@ -739,7 +754,7 @@ class MainActivity : Activity() {
             val side = resources.displayMetrics.widthPixels - dp(64)
             val body = BodyView(act)
             body.selected = d.sel
-            bodyCard.addView(body, LinearLayout.LayoutParams(-1, (side * 210f / 220f).toInt()))
+            bodyCard.addView(body, LinearLayout.LayoutParams(-1, (side * 214f / 220f).toInt()))
             val lbl = tv("", 14f, Pal.ORANGE, true)
             lbl.gravity = Gravity.CENTER
             bodyCard.addView(lbl, lp(top = 6))
@@ -1054,12 +1069,155 @@ class MainActivity : Activity() {
         }
 
         addView(btn("Peso por ejercicio", false, 15f) { go { progressView() } }, lp(top = 16))
-        val row = LinearLayout(act)
-        val p1 = lp(0, -2, 0, 1f)
-        p1.rightMargin = dp(8)
-        row.addView(btn("Exportar", false, 15f) { exportDialog() }, p1)
-        row.addView(btn("Importar", false, 15f) { importPick() }, lp(0, -2, 0, 1f))
-        addView(row, lp(top = 10))
+    }
+
+    // ---------- ajustes ----------
+
+    private fun settingsView(): View = page("Ajustes", false) {
+        addView(tv("Visita guiada", 13f, Pal.MUTED), lp(top = 14))
+        addView(btn("Repetir visita guiada", false, 15f) { startTour() }, lp(top = 8))
+        addView(tv("Vuelve a ver qué hace cada sección de la app.", 12f, Pal.MUTED), lp(top = 4))
+
+        addView(tv("La semana empieza en", 13f, Pal.MUTED), lp(top = 22))
+        val seg = LinearLayout(act)
+        for ((i, nm) in listOf("Lunes", "Domingo").withIndex()) {
+            val sel = (i == 1) == Store.weekSunday
+            val b = btn(nm, sel, 15f) {
+                Store.setWeekSunday(i == 1)
+                render()
+            }
+            val p = lp(0, -2, 0, 1f)
+            p.rightMargin = dp(8)
+            seg.addView(b, p)
+        }
+        addView(seg, lp(top = 8))
+        addView(tv("Cambia el orden de los días en el calendario, las gráficas y las rutinas.", 12f, Pal.MUTED), lp(top = 4))
+
+        addView(tv("Color de la app", 13f, Pal.MUTED), lp(top = 22))
+        var rowL: LinearLayout? = null
+        for (i in Store.ACCENTS.indices) {
+            if (i % 4 == 0) {
+                rowL = LinearLayout(act)
+                addView(rowL, lp(top = 10))
+            }
+            val cell = FrameLayout(act)
+            val dot = View(act)
+            val g = GradientDrawable()
+            g.shape = GradientDrawable.OVAL
+            g.setColor(Store.ACCENTS[i])
+            if (i == Store.accent) g.setStroke(dp(3), Pal.TEXT)
+            dot.background = g
+            cell.addView(dot, FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+            cell.setOnClickListener {
+                buzz()
+                Store.setAccent(i)
+                render()
+            }
+            rowL!!.addView(cell, lp(0, dp(52), 0, 1f))
+        }
+        addView(tv(Store.ACCENT_NAMES[Store.accent], 12f, Pal.MUTED), lp(top = 6))
+
+        addView(tv("Respaldo", 13f, Pal.MUTED), lp(top = 22))
+        addView(btn("Exportar", false, 15f) { exportDialog() }, lp(top = 8))
+        addView(
+            tv("Guarda tus rutinas y todo tu historial en un archivo dentro de Descargas.", 12f, Pal.MUTED),
+            lp(top = 4)
+        )
+        addView(btn("Importar", false, 15f) { importPick() }, lp(top = 14))
+        addView(
+            tv("Carga un respaldo guardado antes. Reemplaza los datos actuales.", 12f, Pal.MUTED),
+            lp(top = 4)
+        )
+    }
+
+    // ---------- visita guiada ----------
+
+    private class TourStep(val icon: Int, val tab: Int, val title: String, val text: String)
+
+    private val tourSteps = listOf(
+        TourStep(-1, 0, "Bienvenido a GymBro",
+            "Registra tus rutinas, series y peso. Todo se guarda en tu teléfono y funciona sin internet."),
+        TourStep(0, 0, "Inicio",
+            "Muestra tu avance de hoy, el ejercicio actual, la gráfica de la semana y el calendario. Toca un día del calendario para ver, corregir, añadir o borrar una sesión."),
+        TourStep(1, 1, "Actividad",
+            "Muestra los músculos de hoy y su estado: pendiente, trabajando o hecho. Aquí inicias o continúas tu rutina con el botón Iniciar."),
+        TourStep(2, 2, "Rutinas",
+            "Crea tus rutinas, marca los días en que las haces y agrega ejercicios. Elige los músculos tocando la figura del cuerpo."),
+        TourStep(3, 3, "Progreso",
+            "Revisa tus semanas y meses, las series hechas y cómo sube el peso de cada ejercicio."),
+        TourStep(4, 4, "Ajustes",
+            "Cambia el color, el primer día de la semana y repite esta visita. También guarda y carga respaldos con Exportar e Importar."),
+        TourStep(-1, 2, "Listo",
+            "Empieza creando tu primera rutina en la sección Rutinas.")
+    )
+
+    private fun startTour() {
+        val h = host ?: return
+        endTour()
+        showTourStep(h, 0)
+    }
+
+    private fun endTour() {
+        val h = host
+        val v = tourView
+        if (h != null && v != null) h.removeView(v)
+        tourView = null
+        if (!Store.tourDone) Store.setTourDone(true)
+    }
+
+    private fun showTourStep(h: FrameLayout, i: Int) {
+        tourView?.let { h.removeView(it) }
+        val st = tourSteps[i]
+        if (st.tab != curTab || stack.size > 1) tab(st.tab)
+
+        val shade = FrameLayout(this)
+        shade.setBackgroundColor(0xDD000000.toInt())
+        shade.isClickable = true
+
+        val c = card()
+        c.setPadding(dp(20), dp(20), dp(20), dp(16))
+        if (st.icon >= 0) {
+            val ic = NavIcon(this, st.icon)
+            ic.color = Pal.ORANGE
+            c.addView(ic, LinearLayout.LayoutParams(dp(40), dp(40)))
+        }
+        c.addView(tv(st.title, 22f, Pal.TEXT, true), lp(top = if (st.icon >= 0) 10 else 0))
+        c.addView(tv(st.text, 15f, Pal.TEXT), lp(top = 8))
+
+        val dots = LinearLayout(this)
+        dots.gravity = Gravity.CENTER
+        for (k in tourSteps.indices) {
+            val d = View(this)
+            d.background = round(if (k == i) Pal.ORANGE else Pal.EMPTY, 4)
+            val p = LinearLayout.LayoutParams(dp(8), dp(8))
+            p.leftMargin = dp(3)
+            p.rightMargin = dp(3)
+            dots.addView(d, p)
+        }
+        c.addView(dots, lp(top = 16))
+
+        val last = i == tourSteps.size - 1
+        val row = LinearLayout(this)
+        if (!last) {
+            val skip = btn("Omitir", false, 15f) { endTour() }
+            val p0 = lp(0, -2, 0, 1f)
+            p0.rightMargin = dp(8)
+            row.addView(skip, p0)
+        }
+        row.addView(btn(if (last) "Empezar" else "Siguiente", true, 15f) {
+            if (last) endTour() else showTourStep(h, i + 1)
+        }, lp(0, -2, 0, 1f))
+        c.addView(row, lp(top = 14))
+
+        val lpC = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        lpC.leftMargin = dp(16)
+        lpC.rightMargin = dp(16)
+        shade.addView(c, lpC)
+
+        val flp = FrameLayout.LayoutParams(-1, -1)
+        flp.bottomMargin = dp(64)
+        h.addView(shade, flp)
+        tourView = shade
     }
 
     private fun progressView(): View = page("Peso por ejercicio", true) {
