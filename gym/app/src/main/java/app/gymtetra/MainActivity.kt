@@ -1145,6 +1145,9 @@ class MainActivity : Activity() {
         addView(btn("Repetir visita guiada", false, 15f) { startTour() }, lp(top = 8))
         addView(tv("Vuelve a ver qué hace cada sección de la app.", 12f, Pal.MUTED), lp(top = 4))
 
+        addView(btn("Ver transformación de GymBro", false, 15f) { showFinish(null) }, lp(top = 14))
+        addView(tv("Muestra la animación que ves al terminar una sesión.", 12f, Pal.MUTED), lp(top = 4))
+
         addView(tv("La semana empieza en", 13f, Pal.MUTED), lp(top = 22))
         val seg = LinearLayout(act)
         for ((i, nm) in listOf("Lunes", "Domingo").withIndex()) {
@@ -1232,14 +1235,16 @@ class MainActivity : Activity() {
         if (!Store.tourDone) Store.changeTourDone(true)
     }
 
-    private fun showFinish(day: DayLog) {
+    private fun showFinish(day: DayLog?) {
         val h = host ?: return
         endTour()
         var sets = 0
         var vol = 0.0
-        for (e in day.exs) for (s in e.sets) {
-            sets++
-            vol += s.weight * s.reps
+        if (day != null) {
+            for (e in day.exs) for (s in e.sets) {
+                sets++
+                vol += s.weight * s.reps
+            }
         }
         val shade = FrameLayout(this)
         shade.setBackgroundColor(0xEE000000.toInt())
@@ -1256,7 +1261,8 @@ class MainActivity : Activity() {
         t1.gravity = Gravity.CENTER
         c.addView(t1, lp(top = 10))
         val t2 = tv(
-            day.name + "\n" + day.exs.size + " ejercicios · " + sets + " series · " + fmtKg(vol) + " kg movidos",
+            if (day == null) "Así se ve tu GymBro cuando terminas todos los ejercicios del día."
+            else day.name + "\n" + day.exs.size + " ejercicios · " + sets + " series · " + fmtKg(vol) + " kg movidos",
             15f, Pal.MUTED
         )
         t2.gravity = Gravity.CENTER
@@ -1520,9 +1526,12 @@ class MainActivity : Activity() {
         } else {
             goBack()
         }
-        if (day.exs.isNotEmpty() && day.done() >= day.exs.size && Buddy.celebrated != day.date) {
-            Buddy.celebrated = day.date
-            host?.post { showFinish(day) }
+        if (day.exs.isNotEmpty() && day.done() >= day.exs.size) {
+            val key = day.date + ":" + day.exs.sumOf { it.sets.size }
+            if (Buddy.celebrated != key) {
+                Buddy.celebrated = key
+                host?.post { showFinish(day) }
+            }
         }
     }
 
