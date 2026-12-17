@@ -1168,7 +1168,20 @@ class MainActivity : Activity() {
         addView(btn("Repetir visita guiada", false, 15f) { startTour() }, lp(top = 8))
         addView(tv("Vuelve a ver qué hace cada sección de la app.", 12f, Pal.MUTED), lp(top = 4))
 
-        addView(btn("Ver transformación de GymBro", false, 15f) { showFinish(null) }, lp(top = 14))
+        addView(tv("Probar nivel de racha", 13f, Pal.MUTED), lp(top = 22))
+        addView(tv("Mira los guiños que se desbloquean con cada racha.", 12f, Pal.MUTED), lp(top = 2))
+        for (grp in listOf(Streak.TIERS.take(3), Streak.TIERS.drop(3))) {
+            val tr = LinearLayout(act)
+            for (t in grp) {
+                val b = btn("${t.min} días", false, 14f) { showStreakPreview(t) }
+                val p = LinearLayout.LayoutParams(0, -2, 1f)
+                p.rightMargin = dp(6)
+                tr.addView(b, p)
+            }
+            addView(tr, lp(top = 8))
+        }
+
+        addView(btn("Ver transformación de GymBro", false, 15f) { showFinish(null) }, lp(top = 18))
         addView(tv("Muestra la animación que ves al terminar una sesión.", 12f, Pal.MUTED), lp(top = 4))
 
         addView(tv("La semana empieza en", 13f, Pal.MUTED), lp(top = 22))
@@ -1302,6 +1315,63 @@ class MainActivity : Activity() {
         flp.bottomMargin = dp(64)
         h.addView(shade, flp)
         tourView = shade
+    }
+
+    private fun showStreakPreview(t: Streak.Tier) {
+        val h = host ?: return
+        endTour()
+        val shade = FrameLayout(this)
+        shade.setBackgroundColor(0xEE000000.toInt())
+        shade.isClickable = true
+        val c = card()
+        c.setPadding(dp(20), dp(20), dp(20), dp(16))
+        c.addView(tv("Racha de ${t.min} días", 20f, Pal.TEXT, true))
+        val form = t.min >= 30
+        val box = FrameLayout(this)
+        val lineTv = tv("", 15f, Pal.MUTED)
+        lineTv.gravity = Gravity.CENTER
+        fun run() {
+            box.removeAllViews()
+            val mv = MascotView(this)
+            val line = Buddy.pick(t.lines)
+            mv.base = if (t.min >= 14) t.anim else "idle"
+            if (form) {
+                mv.topRow = 0
+                mv.centered = true
+                mv.bubbleOn = false
+                mv.seq(Pair(Streak.transformName(t.form), 1), Pair(Streak.loopName(t.form), -1))
+                lineTv.text = line
+            } else {
+                lineTv.text = ""
+            }
+            box.addView(mv, FrameLayout.LayoutParams(-1, -1))
+            if (!form) {
+                if (t.intro != null) {
+                    mv.playIntro(if (t.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else t.intro, line)
+                } else {
+                    mv.react(t.anim, line)
+                }
+            }
+        }
+        c.addView(box, LinearLayout.LayoutParams(-1, dp(if (form) 190 else 140)).also { it.topMargin = dp(8) })
+        c.addView(lineTv, lp(top = 6))
+        val row = LinearLayout(this)
+        val again = btn("Repetir", false, 15f) { run() }
+        val ok = btn("Cerrar", true, 15f) { endTour() }
+        val p1 = LinearLayout.LayoutParams(0, -2, 1f)
+        p1.rightMargin = dp(8)
+        row.addView(again, p1)
+        row.addView(ok, LinearLayout.LayoutParams(0, -2, 1f))
+        c.addView(row, lp(top = 14))
+        val lpC = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        lpC.leftMargin = dp(16)
+        lpC.rightMargin = dp(16)
+        shade.addView(c, lpC)
+        val flp = FrameLayout.LayoutParams(-1, -1)
+        flp.bottomMargin = dp(64)
+        h.addView(shade, flp)
+        tourView = shade
+        run()
     }
 
     private fun showTourStep(h: FrameLayout, i: Int) {

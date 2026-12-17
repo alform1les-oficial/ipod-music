@@ -156,7 +156,37 @@ class MascotView(c: Context) : View(c) {
         nextRandom = now() + 5000
     }
 
+    private var stageRun = 0
+
+    /** "El señor de la noche": aparece palabra por palabra y alarga la E final. */
+    private fun sayNight(t: String) {
+        val run = ++stageRun
+        val rest = t.removePrefix(Streak.NIGHT).trimEnd()
+        val tail = if (rest.isEmpty()) "" else " $rest"
+        val steps = ArrayList<Pair<String, Long>>()
+        steps.add(Pair("El", 0L))
+        steps.add(Pair("El señor", 650L))
+        steps.add(Pair("El señor de la", 650L))
+        steps.add(Pair("El señor de la noche", 650L))
+        for (n in 1..6) steps.add(Pair("El señor de la noch" + "e".repeat(n + 1) + (if (n == 6) " ♪" else "") + (if (n == 6) tail else ""), if (n == 1) 450L else 160L))
+        var at = 0L
+        for ((txt, gap) in steps) {
+            at += gap
+            val last = txt.length == steps.last().first.length
+            postDelayed({ if (run == stageRun) setBubble(txt, if (last) 6000 else 4000) }, at)
+        }
+    }
+
     fun say(t: String?, ms: Long = 5500) {
+        if (t != null && t.startsWith(Streak.NIGHT)) {
+            sayNight(t)
+            return
+        }
+        stageRun++
+        setBubble(t, ms)
+    }
+
+    private fun setBubble(t: String?, ms: Long) {
         bubble = t
         bubbleUntil = now() + ms
         layout = null
@@ -375,6 +405,7 @@ class MascotView(c: Context) : View(c) {
 
 /** Racha de días seguidos entrenando y sus guiños. */
 object Streak {
+    const val NIGHT = "El señor de la noche ♪"
     class Tier(
         val min: Int, val anim: String, val intro: String?, val form: String,
         val lines: List<String>
@@ -382,7 +413,7 @@ object Streak {
 
     val TIERS = listOf(
         Tier(7, "clone", null, "golden", listOf("¡Clon de sombra! Entre dos pesa menos.", "Mi clon cuenta las series.", "Una semana seguida. ¡Eso es!")),
-        Tier(14, "hero", "glide", "golden", listOf("El señor de la noche ♪", "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más.")),
+        Tier(14, "hero", "glide", "golden", listOf(NIGHT, "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más.")),
         Tier(21, "acro", "drop", "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series.")),
         Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel.")),
         Tier(45, "red", null, "red", listOf("45 días. Modo rojo divino.", "El aura se puso roja. No pares.", "Fuerza de otro mundo.")),
