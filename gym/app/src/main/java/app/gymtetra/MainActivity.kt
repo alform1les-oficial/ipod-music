@@ -48,6 +48,7 @@ class MainActivity : Activity() {
     private val navItems = ArrayList<TextView>()
     private val navIcons = ArrayList<NavIcon>()
     private var host: FrameLayout? = null
+    private var restMascot: MascotView? = null
     private var tourView: View? = null
     private val tabNames = arrayOf("Inicio", "Actividad", "Rutinas", "Progreso", "Ajustes")
     private var curTab = 0
@@ -292,6 +293,26 @@ class MainActivity : Activity() {
         return b
     }
 
+    private fun mascot(
+        hDp: Int, base: String, pool: List<String>, text: String?, bubble: Boolean = true
+    ): MascotView {
+        val m = MascotView(this)
+        m.base = base
+        m.pool = pool
+        m.bubbleOn = bubble
+        m.start()
+        val pa = Buddy.pendingAnim
+        if (pa != null) {
+            val pt = Buddy.pendingText
+            Buddy.pendingAnim = null
+            Buddy.pendingText = null
+            m.react(pa, pt ?: text)
+        } else if (text != null) {
+            m.say(text)
+        }
+        return m
+    }
+
     private fun page(title: String, showBack: Boolean, build: LinearLayout.() -> Unit): View {
         val col = vertical()
         val head = LinearLayout(this)
@@ -385,6 +406,27 @@ class MainActivity : Activity() {
         val ci = if (log != null) Store.current(log) else null
         val el: ExLog? = if (log != null && ci != null) log.exs[ci] else null
         val frac = if (log != null) (Store.fraction(log.date) ?: 0f) else 0f
+        val planned = Store.routineForDow(Calendar.getInstance().get(Calendar.DAY_OF_WEEK))
+        val tip = when {
+            log != null && log.exs.isNotEmpty() && log.done() >= log.exs.size -> "Hoy ya cumpliste. A descansar."
+            log != null -> "Llevas ${log.done()} de ${log.exs.size} ejercicios. Sigue."
+            planned != null -> "Hoy toca ${planned.name}. ¡Vamos!"
+            else -> "Hoy no tienes rutina. Buen día para descansar."
+        }
+        val hr = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val night = hr >= 22 || hr < 6
+        val hm = mascot(
+            120, if (night) "sleep" else "idle",
+            if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump"), null
+        )
+        if (!Buddy.greeted) {
+            Buddy.greeted = true
+            hm.react("wave", Buddy.greeting() + ". Soy tu GymBro. " + tip)
+            hm.say(Buddy.greeting() + ". Soy tu GymBro. " + tip, 8000)
+        } else {
+            hm.say(tip)
+        }
+        addView(hm, lp(-1, dp(120), 4))
 
         val c1 = card()
         val top = LinearLayout(act)
@@ -454,6 +496,7 @@ class MainActivity : Activity() {
             toast("Hoy ya empezaste otra rutina")
             return
         }
+        Buddy.pending("flex", "¡A entrenar!")
         openCurrent(d)
     }
 
@@ -503,6 +546,12 @@ class MainActivity : Activity() {
             emptyList()
         }
 
+        val aTip = when {
+            log != null -> "Toca Iniciar o Continuar y te acompaño."
+            planned != null -> "Hoy: ${planned.name}. Toca Iniciar."
+            else -> "Hoy no hay rutina. Descansa."
+        }
+        addView(mascot(110, "lift", listOf("curl", "squat", "look", "flex"), aTip), lp(-1, dp(110), 4))
         addView(tv("Músculos", 13f, Pal.MUTED), lp(top = 14))
         val ms = Store.musclesInRoutines()
         if (ms.isEmpty()) {
@@ -622,6 +671,13 @@ class MainActivity : Activity() {
     }
 
     private fun routinesView(): View = page("Rutinas", false) {
+        addView(
+            mascot(
+                100, "curl", listOf("squat", "lift", "look"),
+                if (Store.routines.isEmpty()) "Crea tu primera rutina." else "Toca una rutina para editarla."
+            ),
+            lp(-1, dp(100), 4)
+        )
         if (Store.routines.isEmpty()) {
             addView(tv("Aún no tienes rutinas.", 15f, Pal.MUTED), lp(top = 16))
         }
@@ -638,11 +694,16 @@ class MainActivity : Activity() {
             val r = Routine(Store.newId(), "Nueva rutina", mutableSetOf(), mutableListOf())
             Store.routines.add(r)
             Store.save()
+            Buddy.pending("dance", "¡Nueva rutina! Ponle nombre y días.")
             go { editorView(r) }
         }, lp(top = 16))
     }
 
     private fun editorView(r: Routine): View = page("Rutina", true) {
+        addView(
+            mascot(96, "idle", listOf("look", "flex", "curl"), "Marca los días y agrega ejercicios."),
+            lp(-1, dp(96), 4)
+        )
         val name = field("Nombre de la rutina", r.name, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         name.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -824,6 +885,7 @@ class MainActivity : Activity() {
                 }
                 Store.save()
                 draft = null
+                Buddy.pending(if (e == null) "jump" else "flex", if (e == null) "¡Ejercicio agregado!" else "¡Ejercicio actualizado!")
                 goBack()
             }, lp(top = 20))
             addView(btn("Cancelar", false, 15f) {
@@ -953,6 +1015,7 @@ class MainActivity : Activity() {
     // ---------- progreso ----------
 
     private fun progressTab(): View = page("Progreso", false) {
+        addView(mascot(100, "point", listOf("look", "flex", "wave"), "Así va tu progreso."), lp(-1, dp(100), 4))
         val seg = LinearLayout(act)
         for ((i, nm) in listOf("Semana", "Mes").withIndex()) {
             val b = btn(nm, progMode == i, 15f) {
@@ -1074,6 +1137,10 @@ class MainActivity : Activity() {
     // ---------- ajustes ----------
 
     private fun settingsView(): View = page("Ajustes", false) {
+        val sm = mascot(110, "sherlock", emptyList(), "Elemental. Aquí ajustas todo; yo investigo.")
+        sm.tapAnims = listOf("sherlock", "look")
+        sm.tapLines = listOf("Investigando…", "Hay pistas aquí.", "Todo en orden.", "Interesante.")
+        addView(sm, lp(-1, dp(110), 4))
         addView(tv("Visita guiada", 13f, Pal.MUTED), lp(top = 14))
         addView(btn("Repetir visita guiada", false, 15f) { startTour() }, lp(top = 8))
         addView(tv("Vuelve a ver qué hace cada sección de la app.", 12f, Pal.MUTED), lp(top = 4))
@@ -1132,22 +1199,22 @@ class MainActivity : Activity() {
 
     // ---------- visita guiada ----------
 
-    private class TourStep(val icon: Int, val tab: Int, val title: String, val text: String)
+    private class TourStep(val anim: String, val tab: Int, val title: String, val text: String)
 
     private val tourSteps = listOf(
-        TourStep(-1, 0, "Bienvenido a GymBro",
-            "Registra tus rutinas, series y peso. Todo se guarda en tu teléfono y funciona sin internet."),
-        TourStep(0, 0, "Inicio",
+        TourStep("wave", 0, "Bienvenido a GymBro",
+            "Soy tu GymBro. Te acompaño en cada serie. Todo se guarda en tu teléfono y funciona sin internet."),
+        TourStep("idle", 0, "Inicio",
             "Muestra tu avance de hoy, el ejercicio actual, la gráfica de la semana y el calendario. Toca un día del calendario para ver, corregir, añadir o borrar una sesión."),
-        TourStep(1, 1, "Actividad",
+        TourStep("lift", 1, "Actividad",
             "Muestra los músculos de hoy y su estado: pendiente, trabajando o hecho. Aquí inicias o continúas tu rutina con el botón Iniciar."),
-        TourStep(2, 2, "Rutinas",
+        TourStep("curl", 2, "Rutinas",
             "Crea tus rutinas, marca los días en que las haces y agrega ejercicios. Elige los músculos tocando la figura del cuerpo."),
-        TourStep(3, 3, "Progreso",
+        TourStep("point", 3, "Progreso",
             "Revisa tus semanas y meses, las series hechas y cómo sube el peso de cada ejercicio."),
-        TourStep(4, 4, "Ajustes",
+        TourStep("sherlock", 4, "Ajustes",
             "Cambia el color, el primer día de la semana y repite esta visita. También guarda y carga respaldos con Exportar e Importar."),
-        TourStep(-1, 2, "Listo",
+        TourStep("cheer", 2, "Listo",
             "Empieza creando tu primera rutina en la sección Rutinas.")
     )
 
@@ -1165,6 +1232,46 @@ class MainActivity : Activity() {
         if (!Store.tourDone) Store.changeTourDone(true)
     }
 
+    private fun showFinish(day: DayLog) {
+        val h = host ?: return
+        endTour()
+        var sets = 0
+        var vol = 0.0
+        for (e in day.exs) for (s in e.sets) {
+            sets++
+            vol += s.weight * s.reps
+        }
+        val shade = FrameLayout(this)
+        shade.setBackgroundColor(0xEE000000.toInt())
+        shade.isClickable = true
+        val c = card()
+        c.setPadding(dp(20), dp(20), dp(20), dp(16))
+        val mv = MascotView(this)
+        mv.centered = true
+        mv.bubbleOn = false
+        mv.base = "golden"
+        mv.seq(Pair("transform", 1), Pair("golden", -1))
+        c.addView(mv, LinearLayout.LayoutParams(-1, dp(190)))
+        val t1 = tv("¡Sesión terminada!", 22f, Pal.TEXT, true)
+        t1.gravity = Gravity.CENTER
+        c.addView(t1, lp(top = 10))
+        val t2 = tv(
+            day.name + "\n" + day.exs.size + " ejercicios · " + sets + " series · " + fmtKg(vol) + " kg movidos",
+            15f, Pal.MUTED
+        )
+        t2.gravity = Gravity.CENTER
+        c.addView(t2, lp(top = 6))
+        c.addView(btn("Listo", true, 16f) { endTour() }, lp(top = 16))
+        val lpC = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        lpC.leftMargin = dp(16)
+        lpC.rightMargin = dp(16)
+        shade.addView(c, lpC)
+        val flp = FrameLayout.LayoutParams(-1, -1)
+        flp.bottomMargin = dp(64)
+        h.addView(shade, flp)
+        tourView = shade
+    }
+
     private fun showTourStep(h: FrameLayout, i: Int) {
         tourView?.let { h.removeView(it) }
         val st = tourSteps[i]
@@ -1176,12 +1283,13 @@ class MainActivity : Activity() {
 
         val c = card()
         c.setPadding(dp(20), dp(20), dp(20), dp(16))
-        if (st.icon >= 0) {
-            val ic = NavIcon(this, st.icon)
-            ic.color = Pal.ORANGE
-            c.addView(ic, LinearLayout.LayoutParams(dp(40), dp(40)))
-        }
-        c.addView(tv(st.title, 22f, Pal.TEXT, true), lp(top = if (st.icon >= 0) 10 else 0))
+        val mv = MascotView(this)
+        mv.centered = true
+        mv.bubbleOn = false
+        mv.base = st.anim
+        mv.pool = if (st.anim == "idle") listOf("look", "walk", "wave") else emptyList()
+        c.addView(mv, LinearLayout.LayoutParams(-1, dp(120)))
+        c.addView(tv(st.title, 22f, Pal.TEXT, true), lp(top = 10))
         c.addView(tv(st.text, 15f, Pal.TEXT), lp(top = 8))
 
         val dots = LinearLayout(this)
@@ -1412,6 +1520,10 @@ class MainActivity : Activity() {
         } else {
             goBack()
         }
+        if (day.exs.isNotEmpty() && day.done() >= day.exs.size && Buddy.celebrated != day.date) {
+            Buddy.celebrated = day.date
+            host?.post { showFinish(day) }
+        }
     }
 
     private fun block(
@@ -1454,7 +1566,11 @@ class MainActivity : Activity() {
         back.setOnClickListener { goBack() }
         head.addView(back)
         val m = if (el.muscles.isEmpty()) "Ejercicio" else el.muscles.joinToString(", ")
-        head.addView(tv("$m  ${i + 1}/${day.exs.size}", 14f, Pal.MUTED))
+        head.addView(tv("$m  ${i + 1}/${day.exs.size}", 14f, Pal.MUTED), lp(0, -2, 0, 1f))
+        head.addView(
+            mascot(70, if (el.finished) "dance" else "curl", listOf("lift", "look"), null, false),
+            LinearLayout.LayoutParams(dp(70), dp(70))
+        )
         col.addView(head)
         col.addView(tv(el.name, 24f, Pal.TEXT, true), lp(top = 8))
         if (el.note.isNotBlank()) col.addView(tv(el.note, 14f, Pal.MUTED), lp(top = 2))
@@ -1529,6 +1645,7 @@ class MainActivity : Activity() {
                     Store.save()
                     restEnd = System.currentTimeMillis() + el.rest * 1000L
                     restTotal = el.rest * 1000L
+                    Buddy.pending("jump", "¡Serie lista!")
                     go { restView(day, i) }
                 }
             }
@@ -1586,6 +1703,7 @@ class MainActivity : Activity() {
     }
 
     private fun adjustRest(sec: Int) {
+        restMascot?.react(if (sec > 0) "stretch" else "wave")
         restEnd += sec * 1000L
         if (sec > 0) restTotal += sec * 1000L
         setRestAlarm()
@@ -1604,6 +1722,10 @@ class MainActivity : Activity() {
         col.addView(time, lp(top = 12))
         col.addView(bar(0f).also { it.tag = "restbar" }, lp(-1, dp(10), 10))
         val rb = col.findViewWithTag<ProgressBar>("restbar")
+        val rm = mascot(130, "rest", listOf("look"), null, false)
+        rm.centered = true
+        restMascot = rm
+        col.addView(rm, lp(-1, dp(130), 12))
         col.addView(tv(el.name, 18f, Pal.TEXT, true), lp(top = 22))
         val n = el.sets.size
         col.addView(tv("Serie $n de ${el.planned} hecha  ·  sigue la ${n + 1}", 14f, Pal.MUTED), lp(top = 4))
