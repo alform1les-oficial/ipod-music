@@ -274,6 +274,12 @@ class MascotView(c: Context) : View(c) {
         'i' -> 0xFFCDD4E8.toInt()
         'o' -> 0xFFFAFCFF.toInt()
         'x' -> 0xFF7882AF.toInt()
+        'P' -> 0xFF3CAA64.toInt()
+        'a' -> 0xFF1E643C.toInt()
+        'l' -> 0xFF5A693C.toInt()
+        'd' -> 0xFF374128.toInt()
+        'H' -> 0x6EFFFFFF.toInt()
+        'J' -> 0x37FFFFFF.toInt()
         'U' -> 0xCD6EB9FF.toInt()
         'V' -> 0x73286EFF.toInt()
         'R' -> 0xCDFF786E.toInt()
@@ -413,13 +419,16 @@ object Streak {
         val scenes: List<String> = emptyList()
     )
 
+    val DB = listOf("teleport", "fly", "kame_f", "kame_ok", "kame_clash", "monkey", "pod", "staff", "sword", "gi")
+    fun isIntro(s: String) = s == "glide" || s == "drop" || s == "swing"
+
     val TIERS = listOf(
         Tier(7, "clone", null, "golden", listOf("¡Clon de sombra! Entre dos pesa menos.", "Mi clon cuenta las series.", "Una semana seguida. ¡Eso es!"), listOf("clone", "poof", "fire", "log", "rope", "cards")),
-        Tier(14, "hero", "glide", "golden", listOf(NIGHT, "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más.")),
-        Tier(21, "acro", "drop", "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series.")),
-        Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel.")),
-        Tier(45, "red", null, "red", listOf("45 días. Modo rojo divino.", "El aura se puso roja. No pares.", "Fuerza de otro mundo.")),
-        Tier(60, "ui", null, "ui", listOf("Dos meses. El cuerpo ya sabe qué hacer.", "Instinto superior activado.", "Sin pensar, solo entrenar."))
+        Tier(14, "hero", null, "golden", listOf(NIGHT, "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más."), listOf("glide", "muscle", "hook", "moto")),
+        Tier(21, "acro", null, "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series."), listOf("drop", "glider", "swing", "tail", "sparks", "bench")),
+        Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel."), DB),
+        Tier(45, "red", null, "red", listOf("45 días. Modo rojo divino.", "El aura se puso roja. No pares.", "Fuerza de otro mundo."), DB),
+        Tier(60, "ui", null, "ui", listOf("Dos meses. El cuerpo ya sabe qué hacer.", "Instinto superior activado.", "Sin pensar, solo entrenar.")), DB)
     )
 
     fun current(): Int {
@@ -440,7 +449,24 @@ object Streak {
         "fire" to listOf("¡Bola de fuego!", "Casi sale… ¡lo intento mañana!"),
         "log" to listOf("¡Sustitución! Ese era un tronco.", "Me cambié por un tronco."),
         "rope" to listOf("Tres saltando, ¡a la cuenta!", "Dos clones, una cuerda."),
-        "cards" to listOf("Una partida rápida entre clones.", "Descanso con cartas.")
+        "cards" to listOf("Una partida rápida entre clones.", "Descanso con cartas."),
+        "muscle" to listOf("Modo músculo activado.", "Más grande, misma capa."),
+        "hook" to listOf("Gancho listo… ¡a columpiarse!", "Voy volando, no me esperes."),
+        "moto" to listOf("Moto de guerra, sin ruido.", "Llegué rápido."),
+        "glider" to listOf("Planeo a toda velocidad.", "Aire limpio, chispas verdes."),
+        "tail" to listOf("Cuidado con el aguijón.", "Cola de acero."),
+        "sparks" to listOf("¡Estoy cargado!", "Chispas de energía."),
+        "bench" to listOf("Leyendo las noticias del gym.", "Pausa para leer."),
+        "teleport" to listOf("¡Ahora estoy aquí, ahora allá!", "Teletransporte de pesas."),
+        "fly" to listOf("Volando con mi aura.", "Aura al máximo."),
+        "kame_f" to listOf("Casi… se me disipó. A reintentar.", "Faltó concentración."),
+        "kame_ok" to listOf("¡Onda de energía perfecta!", "¡Directo al blanco!"),
+        "kame_clash" to listOf("¡Choque de poderes! Gané yo.", "Mi onda fue más fuerte."),
+        "monkey" to listOf("Cola de mono, equilibrio total.", "Mira, tengo cola."),
+        "pod" to listOf("¡Llegó mi cápsula!", "Aterrizaje perfecto."),
+        "staff" to listOf("Bastón extensible.", "¡Más largo!"),
+        "sword" to listOf("Espada al hombro… ¡transformación!", "Ahora sí, con espada."),
+        "gi" to listOf("Cambio de uniforme.", "Traje de combate nuevo.")
     )
 
     fun sceneFor(streak: Int, t: Tier): String = t.scenes[(streak - t.min) % t.scenes.size]

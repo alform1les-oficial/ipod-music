@@ -421,19 +421,18 @@ class MainActivity : Activity() {
         val hm = mascot(
             84, if (night) "sleep" else if (tierBase) tier!!.anim else "idle",
             if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump") +
-                (if (tier != null && !tierBase) (if (tier.scenes.isNotEmpty()) tier.scenes.drop(1) else listOf(tier.anim)) else emptyList()), null
+                (if (tier != null && !tierBase) (if (tier.scenes.isNotEmpty()) tier.scenes.filter { !Streak.isIntro(it) } else listOf(tier.anim)) else emptyList()), null
         )
         val extra = (if (tier != null) tier.lines else Streak.small(streak))
         if (!Buddy.greeted) {
             Buddy.greeted = true
             if (tier != null && !night) {
                 val line = Buddy.pick(tier.lines) + " Racha: $streak días."
-                if (tier.intro != null) {
-                    val k = if (tier.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else tier.intro
-                    hm.playIntro(k, line)
-                } else if (tier.scenes.isNotEmpty()) {
+                if (tier.scenes.isNotEmpty()) {
                     val sc = Streak.sceneFor(streak, tier)
-                    hm.react(sc, Streak.lineFor(sc, tier) + " Racha: $streak días.")
+                    val ln = Streak.lineFor(sc, tier) + " Racha: $streak días."
+                    if (Streak.isIntro(sc)) hm.playIntro(if (sc == "drop" && Buddy.rnd.nextBoolean()) "swing" else sc, ln)
+                    else hm.react(sc, ln)
                 } else {
                     hm.react(tier.anim, line)
                 }
@@ -1339,26 +1338,26 @@ class MainActivity : Activity() {
             val mv = MascotView(this)
             val line = Buddy.pick(t.lines)
             mv.base = if (t.min >= 14) t.anim else "idle"
+            var sc: String? = null
+            if (t.scenes.isNotEmpty() && !(form && si == 0)) {
+                sc = t.scenes[(if (form) si - 1 else si) % t.scenes.size]
+            }
+            si++
             if (form) {
                 mv.topRow = 0
                 mv.centered = true
                 mv.bubbleOn = false
-                mv.seq(Pair(Streak.transformName(t.form), 1), Pair(Streak.loopName(t.form), -1))
-                lineTv.text = line
-            } else {
-                lineTv.text = ""
+                mv.base = Streak.loopName(t.form)
+                if (sc == null) mv.seq(Pair(Streak.transformName(t.form), 1), Pair(Streak.loopName(t.form), -1))
             }
+            lineTv.text = if (form) (if (sc == null) line else Streak.lineFor(sc, t)) else ""
             box.addView(mv, FrameLayout.LayoutParams(-1, -1))
-            if (!form) {
-                if (t.intro != null) {
-                    mv.playIntro(if (t.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else t.intro, line)
-                } else if (t.scenes.isNotEmpty()) {
-                    val sc = t.scenes[si % t.scenes.size]
-                    si++
-                    mv.react(sc, Streak.lineFor(sc, t))
-                } else {
-                    mv.react(t.anim, line)
-                }
+            if (sc != null) {
+                if (Streak.isIntro(sc)) mv.playIntro(if (sc == "drop" && Buddy.rnd.nextBoolean()) "swing" else sc, line)
+                else if (form) mv.react(sc, null)
+                else mv.react(sc, Streak.lineFor(sc, t))
+            } else if (!form) {
+                mv.react(t.anim, line)
             }
         }
         c.addView(box, LinearLayout.LayoutParams(-1, dp(if (form) 190 else 140)).also { it.topMargin = dp(8) })
