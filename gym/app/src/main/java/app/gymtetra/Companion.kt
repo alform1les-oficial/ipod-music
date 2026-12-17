@@ -130,6 +130,7 @@ class MascotView(c: Context) : View(c) {
         "lift", "curl", "squat", "point" -> 3
         "sleep", "rest" -> 3
         "sherlock", "cheer" -> 2
+        "poof", "fire", "log", "rope", "cards" -> 1
         "hero", "acro" -> 3
         else -> 1
     }
@@ -301,7 +302,7 @@ class MascotView(c: Context) : View(c) {
             idx = i
         }
         val f = d.frames[idx]
-        val gw = Frames.GW
+        val gw = d.gw
         val gh = Frames.GH
         val rowsShown = gh - topRow - 1
         val u = maxOf(1, minOf((height - paddingTop - paddingBottom) / rowsShown, width / gw))
@@ -408,11 +409,12 @@ object Streak {
     const val NIGHT = "El señor de la noche ♪"
     class Tier(
         val min: Int, val anim: String, val intro: String?, val form: String,
-        val lines: List<String>
+        val lines: List<String>,
+        val scenes: List<String> = emptyList()
     )
 
     val TIERS = listOf(
-        Tier(7, "clone", null, "golden", listOf("¡Clon de sombra! Entre dos pesa menos.", "Mi clon cuenta las series.", "Una semana seguida. ¡Eso es!")),
+        Tier(7, "clone", null, "golden", listOf("¡Clon de sombra! Entre dos pesa menos.", "Mi clon cuenta las series.", "Una semana seguida. ¡Eso es!"), listOf("clone", "poof", "fire", "log", "rope", "cards")),
         Tier(14, "hero", "glide", "golden", listOf(NIGHT, "Dos semanas. La ciudad duerme; yo entreno.", "Justicia y una serie más.")),
         Tier(21, "acro", "drop", "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series.")),
         Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel.")),
@@ -432,6 +434,18 @@ object Streak {
         }
         return n
     }
+
+    private val sceneLines = mapOf(
+        "poof" to listOf("¡Aparición en una nube!", "Teletransporte de entrenamiento."),
+        "fire" to listOf("¡Bola de fuego!", "Casi sale… ¡lo intento mañana!"),
+        "log" to listOf("¡Sustitución! Ese era un tronco.", "Me cambié por un tronco."),
+        "rope" to listOf("Tres saltando, ¡a la cuenta!", "Dos clones, una cuerda."),
+        "cards" to listOf("Una partida rápida entre clones.", "Descanso con cartas.")
+    )
+
+    fun sceneFor(streak: Int, t: Tier): String = t.scenes[(streak - t.min) % t.scenes.size]
+
+    fun lineFor(scene: String, t: Tier): String = sceneLines[scene]?.let { Buddy.pick(it) } ?: Buddy.pick(t.lines)
 
     fun tier(streak: Int): Tier? = TIERS.lastOrNull { streak >= it.min }
 

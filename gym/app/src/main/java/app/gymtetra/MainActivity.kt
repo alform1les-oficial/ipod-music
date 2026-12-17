@@ -421,7 +421,7 @@ class MainActivity : Activity() {
         val hm = mascot(
             84, if (night) "sleep" else if (tierBase) tier!!.anim else "idle",
             if (night) listOf("look") else listOf("look", "walk", "flex", "stretch", "dance", "wave", "jump") +
-                (if (tier != null && !tierBase) listOf(tier.anim) else emptyList()), null
+                (if (tier != null && !tierBase) (if (tier.scenes.isNotEmpty()) tier.scenes.drop(1) else listOf(tier.anim)) else emptyList()), null
         )
         val extra = (if (tier != null) tier.lines else Streak.small(streak))
         if (!Buddy.greeted) {
@@ -431,6 +431,9 @@ class MainActivity : Activity() {
                 if (tier.intro != null) {
                     val k = if (tier.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else tier.intro
                     hm.playIntro(k, line)
+                } else if (tier.scenes.isNotEmpty()) {
+                    val sc = Streak.sceneFor(streak, tier)
+                    hm.react(sc, Streak.lineFor(sc, tier) + " Racha: $streak días.")
                 } else {
                     hm.react(tier.anim, line)
                 }
@@ -1327,6 +1330,7 @@ class MainActivity : Activity() {
         c.setPadding(dp(20), dp(20), dp(20), dp(16))
         c.addView(tv("Racha de ${t.min} días", 20f, Pal.TEXT, true))
         val form = t.min >= 30
+        var si = 0
         val box = FrameLayout(this)
         val lineTv = tv("", 15f, Pal.MUTED)
         lineTv.gravity = Gravity.CENTER
@@ -1348,6 +1352,10 @@ class MainActivity : Activity() {
             if (!form) {
                 if (t.intro != null) {
                     mv.playIntro(if (t.intro == "drop" && Buddy.rnd.nextBoolean()) "swing" else t.intro, line)
+                } else if (t.scenes.isNotEmpty()) {
+                    val sc = t.scenes[si % t.scenes.size]
+                    si++
+                    mv.react(sc, Streak.lineFor(sc, t))
                 } else {
                     mv.react(t.anim, line)
                 }
