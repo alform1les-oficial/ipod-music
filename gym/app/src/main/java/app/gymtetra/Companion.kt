@@ -428,7 +428,7 @@ object Streak {
         Tier(21, "acro", null, "golden", listOf("Un gran poder trae una gran responsabilidad.", "Tres semanas colgado de la constancia.", "Me columpio, pero no me salto series."), listOf("drop", "glider", "swing", "tail", "sparks", "bench")),
         Tier(30, "blue", null, "blue", listOf("Un mes. Modo azul activado.", "30 días: el aura ya es azul.", "Esto ya es otro nivel."), DB),
         Tier(45, "red", null, "red", listOf("45 días. Modo rojo divino.", "El aura se puso roja. No pares.", "Fuerza de otro mundo."), DB),
-        Tier(60, "ui", null, "ui", listOf("Dos meses. El cuerpo ya sabe qué hacer.", "Instinto superior activado.", "Sin pensar, solo entrenar.")), DB)
+        Tier(60, "ui", null, "ui", listOf("Dos meses. El cuerpo ya sabe qué hacer.", "Instinto superior activado.", "Sin pensar, solo entrenar."), DB)
     )
 
     fun current(): Int {
