@@ -122,7 +122,7 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
             G.text(c, ds[i].label, w / 2f, y0 + 32f, 28f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
             if (on) {
                 G.tri(c, 20f, y0 + 12f, 20f, y0 + 32f, 34f, y0 + 22f, G.BG)
-                G.tri(w - 20f, y0 + 12f, w - 20f, y0 + 32f, w - 34f, y0 + 22f, G.BG)
+                G.tri(c, w - 20f, y0 + 12f, w - 20f, y0 + 32f, w - 34f, y0 + 22f, G.BG)
             }
         }
         G.text(c, desc[sel], w / 2f, h - 46f, 16f, G.DARK, Paint.Align.CENTER)
