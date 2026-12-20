@@ -1,0 +1,42 @@
+name: Build Pasatiempos APK
+
+on:
+  push:
+    branches: [main, master]
+    paths: ['pasatiempos/**', 'keystore/**', '.github/workflows/build-pasatiempos.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Compilar APK
+        working-directory: pasatiempos
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pasatiempos-apk
+          path: pasatiempos/app/build/outputs/apk/debug/*.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp pasatiempos/app/build/outputs/apk/debug/app-debug.apk Pasatiempos.apk
+          gh release delete pasatiempos-latest --yes --cleanup-tag || true
+          gh release create pasatiempos-latest Pasatiempos.apk --title "Pasatiempos (última versión)" --notes "Descarga Pasatiempos.apk desde este enlace." --target "$GITHUB_SHA"
