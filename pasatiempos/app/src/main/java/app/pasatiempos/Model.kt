@@ -10,6 +10,8 @@ enum class Game(val title: String, val ready: Boolean) {
     TETRIS("TETRIS", true),
     SUDOKU("SUDOKU", true),
     SOPA("SOPA DE LETRAS", true),
+    PALABRA("PALABRA", true),
+    MATES("MATES", true),
     CRUCI("CRUCIGRAMA", false)
 }
 

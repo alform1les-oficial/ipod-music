@@ -113,6 +113,8 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
         Game.TETRIS -> arrayOf("NIVEL INICIAL 1", "NIVEL INICIAL 4", "NIVEL INICIAL 7")
         Game.SUDOKU -> arrayOf("40 PISTAS", "32 PISTAS", "26 PISTAS")
         Game.SOPA -> arrayOf("9X9, 6 PALABRAS", "11X11, 8 PALABRAS", "13X13, 10 PALABRAS")
+        Game.PALABRA -> arrayOf("4 LETRAS", "5 LETRAS", "6 LETRAS")
+        Game.MATES -> arrayOf("6 SÍMBOLOS", "7 SÍMBOLOS", "8 SÍMBOLOS")
         else -> arrayOf("", "", "")
     }
 
@@ -153,6 +155,7 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
             Game.TETRIS -> con.go(TetrisScreen(con, d))
             Game.SUDOKU -> con.go(SudokuScreen(con, d))
             Game.SOPA -> con.go(WordSearchScreen(con, d))
+            Game.PALABRA, Game.MATES -> con.go(GuessScreen(con, game, d))
             else -> {
             }
         }
