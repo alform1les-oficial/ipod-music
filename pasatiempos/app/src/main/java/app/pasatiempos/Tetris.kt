@@ -259,34 +259,10 @@ class TetrisScreen(val con: ConsoleView, val diff: Diff) : Screen {
         val tp = y + 1f
         val r = x + s - 1f
         val b = y + s - 1f
-        when (t) {
-            0 -> G.rect(c, l, tp, r, b, G.DARK)
-            1 -> {
-                G.rect(c, l, tp, r, b, G.DARK)
-                G.rect(c, l + 3f, tp + 3f, r - 3f, b - 3f, G.BG)
-            }
-            2 -> {
-                G.rect(c, l, tp, r, b, G.DARK)
-                G.rect(c, l + 1f, tp + 1f, r - 1f, b - 1f, G.MID)
-            }
-            3 -> {
-                G.rect(c, l, tp, r, b, G.DARK)
-                G.rect(c, l + 3f, tp + 3f, l + 6f, tp + 6f, G.HI)
-            }
-            4 -> {
-                G.rect(c, l, tp, r, b, G.MID)
-                G.rect(c, l + 3f, tp + 3f, r - 3f, b - 3f, G.DARK)
-            }
-            5 -> {
-                G.rect(c, l, tp, r, b, G.DARK)
-                G.rect(c, l + 1f, tp + 1f, l + 3f, tp + 3f, G.BG)
-                G.rect(c, r - 3f, b - 3f, r - 1f, b - 1f, G.BG)
-            }
-            else -> {
-                G.rect(c, l, tp, r, b, G.DARK)
-                G.rect(c, l + 2f, tp + 2f, r - 2f, b - 2f, G.LIGHT)
-            }
-        }
+        // todos los bloques iguales: solo cambia la forma de la pieza
+        G.rect(c, l, tp, r, b, G.DARK)
+        G.rect(c, l + 2f, tp + 2f, r - 2f, b - 2f, G.MID)
+        G.rect(c, l + 3f, tp + 3f, l + 5f, tp + 5f, G.HI)
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
@@ -336,18 +312,18 @@ class TetrisScreen(val con: ConsoleView, val diff: Diff) : Screen {
 
         // panel derecho
         val x0 = bx + bwPx + 18f
-        G.text(c, "PUNTOS", x0, 28f, 15f, G.MID)
-        G.text(c, score.toString(), x0, 54f, 24f, G.DARK)
-        G.text(c, "LÍNEAS", x0, 90f, 15f, G.MID)
-        G.text(c, lines.toString(), x0, 116f, 24f, G.DARK)
-        G.text(c, "NIVEL", x0, 152f, 15f, G.MID)
-        G.text(c, level.toString(), x0, 178f, 24f, G.DARK)
-        G.text(c, "TIEMPO", x0, 214f, 15f, G.MID)
-        G.text(c, G.fmt(secs()), x0, 240f, 24f, G.DARK)
-        G.text(c, "SIGUIENTE", x0, 276f, 15f, G.MID)
+        G.text(c, "PUNTOS", x0, 24f, 16f, G.MID)
+        G.text(c, score.toString(), x0, 46f, 16f, G.DARK)
+        G.text(c, "LÍNEAS", x0, 82f, 16f, G.MID)
+        G.text(c, lines.toString(), x0, 104f, 16f, G.DARK)
+        G.text(c, "NIVEL", x0, 140f, 16f, G.MID)
+        G.text(c, level.toString(), x0, 162f, 16f, G.DARK)
+        G.text(c, "TIEMPO", x0, 198f, 16f, G.MID)
+        G.text(c, G.fmt(secs()), x0, 220f, 16f, G.DARK)
+        G.text(c, "SIGUIENTE", x0, 256f, 16f, G.MID)
         val pcs = rots[nextT][0]
         for (i in 0 until 4) {
-            block(c, x0 + pcs[i * 2] * 12f, 282f + pcs[i * 2 + 1] * 12f, 12f, nextT)
+            block(c, x0 + pcs[i * 2] * 12f, 266f + pcs[i * 2 + 1] * 12f, 12f, nextT)
         }
 
         if (state == 0) {

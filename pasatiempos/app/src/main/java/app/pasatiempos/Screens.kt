@@ -4,7 +4,8 @@ import android.graphics.Canvas
 import android.graphics.Paint
 
 private fun header(c: Canvas, w: Float, text: String) {
-    G.text(c, text, w / 2f, 30f, 26f, G.DARK, Paint.Align.CENTER)
+    val size = if (text.length * 24f > w - 24f) 16f else 24f
+    G.text(c, text, w / 2f, 30f, size, G.DARK, Paint.Align.CENTER)
     G.rect(c, 10f, 38f, w - 10f, 41f, G.DARK)
 }
 
@@ -21,10 +22,10 @@ class TitleScreen(val con: ConsoleView) : Screen {
         G.frame(c, 8f, 8f, w - 8f, h - 8f, 4f, G.DARK)
         G.frame(c, 14f, 14f, w - 14f, h - 14f, 2f, G.MID)
         val cy = h * 0.40f
-        G.shadowText(c, "PASA", w / 2f, cy - 6f, 64f, G.DARK, G.LIGHT, Paint.Align.CENTER)
-        G.shadowText(c, "TIEMPOS", w / 2f, cy + 62f, 64f, G.DARK, G.LIGHT, Paint.Align.CENTER)
+        G.shadowBig(c, "PASA", w / 2f, cy - 6f, 64f, G.DARK, G.LIGHT, Paint.Align.CENTER)
+        G.shadowBig(c, "TIEMPOS", w / 2f, cy + 62f, 64f, G.DARK, G.LIGHT, Paint.Align.CENTER)
         if ((t / 500L) % 2L == 0L) {
-            G.text(c, "PRESIONA START", w / 2f, h - 50f, 22f, G.DARK, Paint.Align.CENTER)
+            G.text(c, "PRESIONA START", w / 2f, h - 46f, 16f, G.DARK, Paint.Align.CENTER)
         }
     }
 
@@ -68,11 +69,11 @@ class MenuScreen(val con: ConsoleView) : Screen {
             val on = i == sel
             if (on) G.rect(c, 10f, y0, w - 10f, y0 + step - 2f, G.DARK)
             val col = if (on) G.BG else if (ready) G.DARK else G.MID
-            G.text(c, items[i], 38f, mid + 8f, 22f, col)
+            G.text(c, items[i], 38f, mid + 7f, 16f, col)
             if (on) G.tri(c, 16f, mid - 7f, 16f, mid + 7f, 28f, mid, G.BG)
-            if (!ready) G.text(c, "PRONTO", w - 18f, mid + 5f, 14f, col, Paint.Align.RIGHT)
+            if (!ready) G.text(c, "PRONTO", w - 18f, mid + 4f, 8f, col, Paint.Align.RIGHT)
         }
-        if (msgT > 0L) G.box(c, w, h, listOf("PRÓXIMAMENTE"), 20f)
+        if (msgT > 0L) G.box(c, w, h, listOf("PRÓXIMAMENTE"))
     }
 
     override fun onKey(k: Key, repeat: Boolean) {
@@ -107,11 +108,11 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
     private var sel = con.store.lastDiff.coerceIn(0, 2)
 
     private val desc: Array<String> = when (game) {
-        Game.SNAKE -> arrayOf("SIN PAREDES. LENTA.", "CON PAREDES. VELOCIDAD MEDIA.", "PAREDES, BLOQUES Y RÁPIDA.")
-        Game.MINAS -> arrayOf("8X8 CON 9 MINAS", "10X10 CON 18 MINAS", "12X12 CON 30 MINAS")
-        Game.TETRIS -> arrayOf("EMPIEZAS EN EL NIVEL 1", "EMPIEZAS EN EL NIVEL 4", "EMPIEZAS EN EL NIVEL 7")
-        Game.SUDOKU -> arrayOf("40 NÚMEROS DE PISTA", "32 NÚMEROS DE PISTA", "26 NÚMEROS DE PISTA")
-        Game.SOPA -> arrayOf("9X9, 6 PALABRAS. SIN DIAGONALES", "11X11, 8 PALABRAS. CON DIAGONALES", "13X13, 10 PALABRAS. 8 DIRECCIONES")
+        Game.SNAKE -> arrayOf("SIN PAREDES", "CON PAREDES", "PAREDES Y BLOQUES")
+        Game.MINAS -> arrayOf("8X8, 9 MINAS", "10X10, 18 MINAS", "12X12, 30 MINAS")
+        Game.TETRIS -> arrayOf("NIVEL INICIAL 1", "NIVEL INICIAL 4", "NIVEL INICIAL 7")
+        Game.SUDOKU -> arrayOf("40 PISTAS", "32 PISTAS", "26 PISTAS")
+        Game.SOPA -> arrayOf("9X9, 6 PALABRAS", "11X11, 8 PALABRAS", "13X13, 10 PALABRAS")
         else -> arrayOf("", "", "")
     }
 
@@ -122,14 +123,14 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
             val y0 = 62f + i * 50f
             val on = i == sel
             if (on) G.rect(c, 10f, y0, w - 10f, y0 + 44f, G.DARK)
-            G.text(c, ds[i].label, w / 2f, y0 + 32f, 28f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
+            G.text(c, ds[i].label, w / 2f, y0 + 33f, 24f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
             if (on) {
                 G.tri(c, 20f, y0 + 12f, 20f, y0 + 32f, 34f, y0 + 22f, G.BG)
                 G.tri(c, w - 20f, y0 + 12f, w - 20f, y0 + 32f, w - 34f, y0 + 22f, G.BG)
             }
         }
-        G.text(c, desc[sel], w / 2f, h - 46f, 16f, G.DARK, Paint.Align.CENTER)
-        G.text(c, "A: JUGAR     B: VOLVER", w / 2f, h - 16f, 15f, G.MID, Paint.Align.CENTER)
+        G.text(c, desc[sel], w / 2f, h - 44f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, "A: JUGAR   B: VOLVER", w / 2f, h - 14f, 8f, G.MID, Paint.Align.CENTER)
     }
 
     override fun onKey(k: Key, repeat: Boolean) {
@@ -175,23 +176,23 @@ class ScoresScreen(val con: ConsoleView, game: Game, diff: Diff, private val hl:
         header(c, w, "PUNTAJES")
         val g = games[gi]
         val d = Diff.values()[di]
-        G.text(c, g.title, w / 2f, 68f, 20f, G.DARK, Paint.Align.CENTER)
+        G.text(c, g.title, w / 2f, 68f, 16f, G.DARK, Paint.Align.CENTER)
         G.tri(c, 22f, 54f, 22f, 70f, 12f, 62f, G.DARK)
         G.tri(c, w - 22f, 54f, w - 22f, 70f, w - 12f, 62f, G.DARK)
-        G.text(c, d.label, w / 2f, 92f, 18f, G.MID, Paint.Align.CENTER)
-        G.tri(c, w / 2f - 70f, 90f, w / 2f - 54f, 90f, w / 2f - 62f, 78f, G.MID)
-        G.tri(c, w / 2f + 54f, 78f, w / 2f + 70f, 78f, w / 2f + 62f, 90f, G.MID)
+        G.text(c, d.label, w / 2f, 94f, 16f, G.MID, Paint.Align.CENTER)
+        G.tri(c, w / 2f - 84f, 90f, w / 2f - 68f, 90f, w / 2f - 76f, 78f, G.MID)
+        G.tri(c, w / 2f + 68f, 78f, w / 2f + 84f, 78f, w / 2f + 76f, 90f, G.MID)
 
         val list = con.store.top(g, d)
         if (list.isEmpty()) {
-            G.text(c, "SIN PUNTAJES", w / 2f, h / 2f + 30f, 20f, G.MID, Paint.Align.CENTER)
+            G.text(c, "SIN PUNTAJES", w / 2f, h / 2f + 30f, 16f, G.MID, Paint.Align.CENTER)
             return
         }
-        val top = 102f
+        val top = 104f
         val step = minOf(24f, (h - top - 4f) / 10f)
         for (i in list.indices) {
             val y0 = top + i * step
-            val base = y0 + step - 5f
+            val base = y0 + step * 0.5f + 7f
             val inv = i == hlOn && (t / 350L) % 2L == 0L
             var col = G.DARK
             if (inv) {
@@ -199,10 +200,10 @@ class ScoresScreen(val con: ConsoleView, game: Game, diff: Diff, private val hl:
                 col = G.BG
             }
             val e = list[i]
-            G.text(c, (i + 1).toString(), 14f, base, 17f, col)
-            G.text(c, e.name, 46f, base, 17f, col)
-            G.text(c, e.score.toString(), 256f, base, 17f, col, Paint.Align.RIGHT)
-            G.text(c, G.fmt(e.secs), w - 12f, base, 17f, col, Paint.Align.RIGHT)
+            G.text(c, (i + 1).toString(), 10f, base, 16f, col)
+            G.text(c, e.name, 52f, base, 16f, col)
+            G.text(c, e.score.toString(), 262f, base, 16f, col, Paint.Align.RIGHT)
+            G.text(c, G.fmt(e.secs), w - 10f, base, 16f, col, Paint.Align.RIGHT)
         }
     }
 
@@ -253,12 +254,12 @@ class SettingsScreen(val con: ConsoleView) : Screen {
             val y0 = 62f + i * 48f
             val on = i == sel
             if (on) G.rect(c, 10f, y0, w - 10f, y0 + 42f, G.DARK)
-            G.text(c, items[i], w / 2f, y0 + 30f, 22f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
+            G.text(c, items[i], w / 2f, y0 + 28f, 16f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
         }
         if (confirm) {
-            G.box(c, w, h, listOf("¿BORRAR TODO?", "A: SÍ    B: NO"), 20f)
+            G.box(c, w, h, listOf("¿BORRAR TODO?", "A: SÍ   B: NO"))
         } else if (done > 0L) {
-            G.box(c, w, h, listOf("PUNTAJES BORRADOS"), 20f)
+            G.box(c, w, h, listOf("PUNTAJES BORRADOS"))
         }
     }
 
@@ -315,29 +316,30 @@ class NameEntryScreen(
 
     override fun draw(c: Canvas, w: Float, h: Float) {
         if ((t / 400L) % 2L == 0L) {
-            G.text(c, "¡NUEVO RÉCORD!", w / 2f, 34f, 26f, G.DARK, Paint.Align.CENTER)
+            G.text(c, "¡NUEVO RÉCORD!", w / 2f, 34f, 24f, G.DARK, Paint.Align.CENTER)
         }
         G.rect(c, 10f, 44f, w - 10f, 47f, G.DARK)
-        G.text(c, "PUNTAJE  $score", w / 2f, 78f, 20f, G.DARK, Paint.Align.CENTER)
-        G.text(c, "TIEMPO  " + G.fmt(secs) + "   " + diff.label, w / 2f, 102f, 16f, G.MID, Paint.Align.CENTER)
+        G.text(c, "PUNTAJE  $score", w / 2f, 76f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, "TIEMPO  " + G.fmt(secs), w / 2f, 100f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, diff.label, w / 2f, 124f, 16f, G.MID, Paint.Align.CENTER)
 
-        val by = h / 2f + 40f
+        val by = h / 2f + 56f
         for (i in 0 until 3) {
             val x = w / 2f + (i - 1) * 76f
             val ch = ('A' + letters[i]).toString()
-            G.text(c, ch, x, by, 68f, G.DARK, Paint.Align.CENTER)
+            G.text(c, ch, x, by, 64f, G.DARK, Paint.Align.CENTER)
             if (i == pos) {
-                G.rect(c, x - 26f, by + 8f, x + 26f, by + 13f, G.DARK)
+                G.rect(c, x - 34f, by + 8f, x + 34f, by + 13f, G.DARK)
                 if ((t / 300L) % 2L == 0L) {
                     G.tri(c, x - 14f, by - 64f, x + 14f, by - 64f, x, by - 78f, G.DARK)
                     G.tri(c, x - 14f, by + 28f, x + 14f, by + 28f, x, by + 42f, G.DARK)
                 }
             } else {
-                G.rect(c, x - 26f, by + 8f, x + 26f, by + 11f, G.LIGHT)
+                G.rect(c, x - 34f, by + 8f, x + 34f, by + 11f, G.LIGHT)
             }
         }
-        G.text(c, "A: SIGUIENTE   B: ATRÁS", w / 2f, h - 30f, 15f, G.MID, Paint.Align.CENTER)
-        G.text(c, "START: GUARDAR", w / 2f, h - 10f, 15f, G.MID, Paint.Align.CENTER)
+        G.text(c, "A: SIGUIENTE   B: ATRÁS", w / 2f, h - 28f, 8f, G.MID, Paint.Align.CENTER)
+        G.text(c, "START: GUARDAR", w / 2f, h - 12f, 8f, G.MID, Paint.Align.CENTER)
     }
 
     override fun onKey(k: Key, repeat: Boolean) {
@@ -384,12 +386,13 @@ class ResultScreen(
 
     override fun draw(c: Canvas, w: Float, h: Float) {
         G.frame(c, 8f, 8f, w - 8f, h - 8f, 4f, G.DARK)
-        G.shadowText(c, title, w / 2f, 96f, 44f, G.DARK, G.LIGHT, Paint.Align.CENTER)
-        G.text(c, "PUNTAJE  $score", w / 2f, 156f, 24f, G.DARK, Paint.Align.CENTER)
-        G.text(c, "TIEMPO  " + G.fmt(secs), w / 2f, 190f, 22f, G.DARK, Paint.Align.CENTER)
-        G.text(c, "DIFICULTAD  " + diff.label, w / 2f, 222f, 22f, G.DARK, Paint.Align.CENTER)
+        G.shadowBig(c, title, w / 2f, 96f, 44f, G.DARK, G.LIGHT, Paint.Align.CENTER)
+        G.text(c, "PUNTAJE  $score", w / 2f, 156f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, "TIEMPO  " + G.fmt(secs), w / 2f, 190f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, "DIFICULTAD", w / 2f, 224f, 16f, G.DARK, Paint.Align.CENTER)
+        G.text(c, diff.label, w / 2f, 250f, 16f, G.MID, Paint.Align.CENTER)
         if (t > 500L && (t / 500L) % 2L == 0L) {
-            G.text(c, "PRESIONA A", w / 2f, h - 36f, 20f, G.MID, Paint.Align.CENTER)
+            G.text(c, "PRESIONA A", w / 2f, h - 30f, 16f, G.MID, Paint.Align.CENTER)
         }
     }
 

@@ -179,8 +179,8 @@ class SnakeScreen(val con: ConsoleView, val diff: Diff) : Screen {
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
-        G.text(c, "PUNTOS $score", 8f, 22f, 18f, G.DARK)
-        G.text(c, G.fmt(secs()), w - 8f, 22f, 18f, G.DARK, Paint.Align.RIGHT)
+        G.text(c, "PUNTOS $score", 8f, 22f, 16f, G.DARK)
+        G.text(c, G.fmt(secs()), w - 8f, 22f, 16f, G.DARK, Paint.Align.RIGHT)
         G.rect(c, 6f, 27f, w - 6f, 29f, G.DARK)
 
         val gw = cols * cell

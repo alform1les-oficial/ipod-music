@@ -18,14 +18,23 @@ object G {
     val BG = 0xFF9BBC0F.toInt()
     val HI = 0xFFC7E08A.toInt()
 
+    /** Fuente pequeña y muy legible (Press Start 2P). Usar tamaños múltiplos de 8. */
     var font: Typeface = Typeface.DEFAULT_BOLD
+
+    /** Fuente decorativa para títulos grandes (Pixelify Sans). */
+    var big: Typeface = Typeface.DEFAULT_BOLD
     private val p = Paint()
     private val path = Path()
     private val rf = RectF()
 
     fun init(ctx: Context) {
-        font = try {
+        big = try {
             Typeface.createFromAsset(ctx.assets, "fonts/PixelifySans-Bold.ttf")
+        } catch (e: Exception) {
+            Typeface.DEFAULT_BOLD
+        }
+        font = try {
+            Typeface.createFromAsset(ctx.assets, "fonts/PressStart2P-Regular.ttf")
         } catch (e: Exception) {
             Typeface.DEFAULT_BOLD
         }
@@ -94,6 +103,27 @@ object G {
         c.drawText(s, x, y, p)
     }
 
+    fun textBig(
+        c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int,
+        align: Paint.Align = Paint.Align.LEFT
+    ) {
+        p.reset()
+        p.typeface = big
+        p.textSize = size
+        p.color = color
+        p.textAlign = align
+        c.drawText(s, x, y, p)
+    }
+
+    fun shadowBig(
+        c: Canvas, s: String, x: Float, y: Float, size: Float, color: Int, shadow: Int,
+        align: Paint.Align = Paint.Align.LEFT
+    ) {
+        val o = if (size * 0.08f > 2f) size * 0.08f else 2f
+        textBig(c, s, x + o, y + o, size, shadow, align)
+        textBig(c, s, x, y, size, color, align)
+    }
+
     fun textW(s: String, size: Float): Float {
         p.reset()
         p.typeface = font
@@ -118,7 +148,7 @@ object G {
         val off = size * 0.10f
         p.reset()
         p.isAntiAlias = true
-        p.typeface = font
+        p.typeface = big
         p.textSize = size
         p.textAlign = Paint.Align.CENTER
         p.style = Paint.Style.STROKE
@@ -149,22 +179,23 @@ object G {
     }
 
     /** Cuadro de mensaje centrado dentro del LCD. */
-    fun box(c: Canvas, w: Float, h: Float, lines: List<String>, size: Float) {
+    fun box(c: Canvas, w: Float, h: Float, lines: List<String>, ignored: Float = 16f) {
+        val size = 16f
         var mw = 0f
         for (l in lines) {
             val tw = textW(l, size)
             if (tw > mw) mw = tw
         }
         val bw = mw + 36f
-        val lh = size + 8f
-        val bh = lines.size * lh + 22f
+        val lh = size + 10f
+        val bh = lines.size * lh + 20f
         val l = (w - bw) / 2f
         val t = (h - bh) / 2f
         rect(c, l - 3f, t - 3f, l + bw + 3f, t + bh + 3f, DARK)
         rect(c, l, t, l + bw, t + bh, BG)
         frame(c, l + 4f, t + 4f, l + bw - 4f, t + bh - 4f, 2f, MID)
         for (i in lines.indices) {
-            text(c, lines[i], w / 2f, t + 14f + (i + 1) * lh - 6f, size, DARK, Paint.Align.CENTER)
+            text(c, lines[i], w / 2f, t + 14f + (i + 1) * lh - 10f, size, DARK, Paint.Align.CENTER)
         }
     }
 

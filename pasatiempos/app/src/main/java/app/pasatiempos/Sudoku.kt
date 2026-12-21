@@ -13,7 +13,7 @@ class SudokuScreen(val con: ConsoleView, val diff: Diff) : Screen {
     private var ready = false
 
     private val cell = minOf(38, ((con.lcdH - 34f - 44f) / 9f).toInt())
-    private val ox = (con.lcdW - 9 * cell) / 2f
+    private val ox = ((con.lcdW - 9 * cell) / 2f).toInt().toFloat()
     private val oy = 34f
 
     private var cur = 40
@@ -263,16 +263,16 @@ class SudokuScreen(val con: ConsoleView, val diff: Diff) : Screen {
     // ------------------------------------------------------------ dibujo
 
     override fun draw(c: Canvas, w: Float, h: Float) {
-        G.text(c, diff.label, 8f, 22f, 18f, G.DARK)
+        G.text(c, diff.label, 8f, 22f, 16f, G.DARK)
         if (picking && (t / 400L) % 2L == 0L) {
-            G.text(c, if (noteMode) "NOTA" else "VALOR", w / 2f, 22f, 18f, G.MID, Paint.Align.CENTER)
+            G.text(c, if (noteMode) "NOTA" else "VALOR", w / 2f, 22f, 16f, G.MID, Paint.Align.CENTER)
         }
-        G.text(c, G.fmt(secs()), w - 8f, 22f, 18f, G.DARK, Paint.Align.RIGHT)
+        G.text(c, G.fmt(secs()), w - 8f, 22f, 16f, G.DARK, Paint.Align.RIGHT)
         G.rect(c, 6f, 27f, w - 6f, 29f, G.DARK)
 
         if (!ready) {
             val dots = ".".repeat(((t / 300L) % 4L).toInt())
-            G.text(c, "GENERANDO$dots", w / 2f, h / 2f, 22f, G.DARK, Paint.Align.CENTER)
+            G.text(c, "GENERANDO$dots", w / 2f, h / 2f, 16f, G.DARK, Paint.Align.CENTER)
             return
         }
         if (state == 1) {
@@ -293,14 +293,15 @@ class SudokuScreen(val con: ConsoleView, val diff: Diff) : Screen {
             val v = grid[i]
             if (v != 0) {
                 val col = if (bad) G.BG else G.DARK
-                G.text(c, v.toString(), x + size / 2f, y + size / 2f + size * 0.27f, size * 0.74f, col, Paint.Align.CENTER)
+                val ds = if (cell >= 28) 24f else 16f
+                G.text(c, v.toString(), x + size / 2f, y + size / 2f + ds * 0.44f, ds, col, Paint.Align.CENTER)
             } else if (notes[i] != 0) {
                 val ns = size / 3f
                 for (d in 1..9) {
                     if ((notes[i] shr d) and 1 == 1) {
-                        val nx = x + ((d - 1) % 3) * ns
-                        val ny = y + ((d - 1) / 3) * ns
-                        G.text(c, d.toString(), nx + ns / 2f, ny + ns - 1f, ns + 1f, G.MID, Paint.Align.CENTER)
+                        val nx = (x + ((d - 1) % 3) * ns + (ns - 8f) / 2f).toInt().toFloat()
+                        val ny = (y + ((d - 1) / 3) * ns + (ns - 8f) / 2f).toInt().toFloat()
+                        G.text(c, d.toString(), nx, ny + 7f, 8f, G.MID)
                     }
                 }
             }
@@ -326,7 +327,7 @@ class SudokuScreen(val con: ConsoleView, val diff: Diff) : Screen {
                 val x = ox + (d - 1) * size
                 val on = d == pick
                 G.rect(c, x + 1f, py, x + size - 1f, py + 26f, if (on) G.DARK else G.LIGHT)
-                G.text(c, d.toString(), x + size / 2f, py + 20f, 20f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
+                G.text(c, d.toString(), x + size / 2f, py + 20f, 16f, if (on) G.BG else G.DARK, Paint.Align.CENTER)
             }
         }
     }

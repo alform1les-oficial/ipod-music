@@ -15,7 +15,7 @@ class MinesScreen(val con: ConsoleView, val diff: Diff) : Screen {
         Diff.DIFICIL -> 30
     }
     private val cell = minOf(((con.lcdW - 8f) / n).toInt(), ((con.lcdH - 40f) / n).toInt())
-    private val ox = (con.lcdW - n * cell) / 2f
+    private val ox = ((con.lcdW - n * cell) / 2f).toInt().toFloat()
     private val oy = 34f + ((con.lcdH - 40f) - n * cell) / 2f
 
     private val mine = BooleanArray(n * n)
@@ -219,8 +219,8 @@ class MinesScreen(val con: ConsoleView, val diff: Diff) : Screen {
     }
 
     override fun draw(c: Canvas, w: Float, h: Float) {
-        G.text(c, "MINAS " + (total - flags), 8f, 22f, 18f, G.DARK)
-        G.text(c, G.fmt(secs()), w - 8f, 22f, 18f, G.DARK, Paint.Align.RIGHT)
+        G.text(c, "MINAS " + (total - flags), 8f, 22f, 16f, G.DARK)
+        G.text(c, G.fmt(secs()), w - 8f, 22f, 16f, G.DARK, Paint.Align.RIGHT)
         G.rect(c, 6f, 27f, w - 6f, 29f, G.DARK)
 
         if (state == 1) {
@@ -230,7 +230,7 @@ class MinesScreen(val con: ConsoleView, val diff: Diff) : Screen {
 
         val px8 = maxOf(2, (cell - 6) / 8).toFloat()
         val off = (cell - 8 * px8) / 2f
-        val numSize = cell * 0.7f
+        val numSize = if (cell >= 34) 24f else if (cell >= 18) 16f else 8f
 
         for (y in 0 until n) {
             for (x in 0 until n) {
@@ -245,7 +245,7 @@ class MinesScreen(val con: ConsoleView, val diff: Diff) : Screen {
                         G.sprite(c, bomb, px + off, py + off, px8, if (i == hit) G.BG else G.DARK)
                     } else if (adj[i] > 0) {
                         G.text(
-                            c, adj[i].toString(), px + cell / 2f, py + cell / 2f + numSize * 0.35f,
+                            c, adj[i].toString(), px + cell / 2f, py + cell / 2f + numSize * 0.44f,
                             numSize, G.DARK, Paint.Align.CENTER
                         )
                     }

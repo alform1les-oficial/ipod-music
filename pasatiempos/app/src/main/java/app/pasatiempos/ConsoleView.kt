@@ -191,7 +191,7 @@ class ConsoleView(val activity: Activity) : View(activity) {
 
         // logotipo
         if (bezelB + 62f < dpY - 62f) {
-            G.shadowText(c, "PASATIEMPOS", 240f, bezelB + 46f, 30f, 0xFFA29DAE.toInt(), BODY_HI, Paint.Align.CENTER)
+            G.shadowBig(c, "PASATIEMPOS", 240f, bezelB + 46f, 30f, 0xFFA29DAE.toInt(), BODY_HI, Paint.Align.CENTER)
         }
 
         // cruz
@@ -210,8 +210,8 @@ class ConsoleView(val activity: Activity) : View(activity) {
         // A y B
         drawRound(c, bX, bY, pressed.contains(Key.B))
         drawRound(c, aX, aY, pressed.contains(Key.A))
-        G.text(c, "B", bX, bY + 78f, 22f, LABEL, Paint.Align.CENTER)
-        G.text(c, "A", aX, aY + 78f, 22f, LABEL, Paint.Align.CENTER)
+        G.text(c, "B", bX, bY + 78f, 16f, LABEL, Paint.Align.CENTER)
+        G.text(c, "A", aX, aY + 78f, 16f, LABEL, Paint.Align.CENTER)
 
         // Select y Start
         drawPill(c, selX, sbY, "SELECT", pressed.contains(Key.SELECT))
@@ -230,7 +230,7 @@ class ConsoleView(val activity: Activity) : View(activity) {
         c.rotate(-25f, cx, cy)
         G.pill(c, cx, cy, 88f, 24f, OUT)
         G.pill(c, cx, cy, 82f, 18f, if (down) 0xFF6E6A82.toInt() else GREY)
-        G.text(c, label, cx, cy + 40f, 15f, LABEL, Paint.Align.CENTER)
+        G.text(c, label, cx, cy + 40f, 8f, LABEL, Paint.Align.CENTER)
         c.restore()
     }
 
@@ -387,11 +387,11 @@ class ConsoleView(val activity: Activity) : View(activity) {
             val hint = logicalH - 36f
             val cream = 0xFFF4E8C1.toInt()
             val shadow = 0xFF3B1F2B.toInt()
-            G.shadowText(c, "PUNTAJE  $score", 240f, hint - 130f, 38f, cream, shadow, Paint.Align.CENTER)
-            G.shadowText(c, "TIEMPO  " + G.fmt(secs), 240f, hint - 84f, 30f, cream, shadow, Paint.Align.CENTER)
-            G.shadowText(c, "DIFICULTAD  " + diff.label, 240f, hint - 44f, 30f, cream, shadow, Paint.Align.CENTER)
+            G.shadowText(c, "PUNTAJE  $score", 240f, hint - 130f, 24f, cream, shadow, Paint.Align.CENTER)
+            G.shadowText(c, "TIEMPO  " + G.fmt(secs), 240f, hint - 84f, 24f, cream, shadow, Paint.Align.CENTER)
+            G.shadowText(c, "DIFICULTAD  " + diff.label, 240f, hint - 44f, 16f, cream, shadow, Paint.Align.CENTER)
             if (t > 900L && (t / 500L) % 2L == 0L) {
-                G.text(c, "TOCA PARA CONTINUAR", 240f, hint + 6f, 22f, 0xFFB8D8B0.toInt(), Paint.Align.CENTER)
+                G.text(c, "TOCA PARA CONTINUAR", 240f, hint + 6f, 16f, 0xFFB8D8B0.toInt(), Paint.Align.CENTER)
             }
         }
     }

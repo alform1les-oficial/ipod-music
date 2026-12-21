@@ -39,14 +39,9 @@ class WordSearchScreen(val con: ConsoleView, val diff: Diff) : Screen {
     private val found: BooleanArray
     private val foundCell = BooleanArray(n * n)
 
-    // posiciones de la lista de palabras
-    private val listX = FloatArray(wordCount)
-    private val listY = FloatArray(wordCount)
-    private val listW = FloatArray(wordCount)
     private val cell: Int
     private val ox: Float
     private val oy = 34f
-    private var listTop = 0f
 
     private var cx = n / 2
     private var cy = n / 2
@@ -60,27 +55,8 @@ class WordSearchScreen(val con: ConsoleView, val diff: Diff) : Screen {
     init {
         generate()
         found = BooleanArray(wordCount)
-        // lista: calcular saltos de línea
-        val fs = 14f
-        val lh = 16f
-        val maxW = con.lcdW - 16f
-        var x = 0f
-        var line = 0
-        for (i in 0 until wordCount) {
-            val tw = G.textW(words[i], fs)
-            if (x > 0f && x + tw > maxW) {
-                x = 0f
-                line++
-            }
-            listX[i] = 8f + x
-            listW[i] = tw
-            listY[i] = line * lh
-            x += tw + 12f
-        }
-        val listH = (line + 1) * lh + 6f
-        cell = minOf(((con.lcdW - 8f) / n).toInt(), ((con.lcdH - oy - listH - 6f) / n).toInt())
-        ox = (con.lcdW - n * cell) / 2f
-        listTop = oy + n * cell + 8f
+        cell = minOf(((con.lcdW - 8f) / n).toInt(), ((con.lcdH - oy - 22f) / n).toInt())
+        ox = ((con.lcdW - n * cell) / 2f).toInt().toFloat()
     }
 
     private fun generate() {
@@ -245,20 +221,35 @@ class WordSearchScreen(val con: ConsoleView, val diff: Diff) : Screen {
         if (state == 0) state = 1
     }
 
-    override fun draw(c: Canvas, w: Float, h: Float) {
-        var done = 0
-        for (f in found) if (f) done++
-        G.text(c, "$done/$wordCount", 8f, 22f, 18f, G.DARK)
-        if (msg > 0L) G.text(c, "NO ES UNA PALABRA", w / 2f, 22f, 16f, G.MID, Paint.Align.CENTER)
-        G.text(c, G.fmt(secs()), w - 8f, 22f, 18f, G.DARK, Paint.Align.RIGHT)
-        G.rect(c, 6f, 27f, w - 6f, 29f, G.DARK)
+    private fun drawList(c: Canvas, w: Float, h: Float) {
+        G.text(c, "PALABRAS", w / 2f, 24f, 16f, G.DARK, Paint.Align.CENTER)
+        G.rect(c, 10f, 30f, w - 10f, 33f, G.DARK)
+        for (i in 0 until wordCount) {
+            val y = 58f + i * 24f
+            val col = if (found[i]) G.MID else G.DARK
+            G.text(c, words[i], w / 2f, y, 16f, col, Paint.Align.CENTER)
+            if (found[i]) {
+                val tw = G.textW(words[i], 16f)
+                G.rect(c, w / 2f - tw / 2f, y - 7f, w / 2f + tw / 2f, y - 5f, G.DARK)
+            }
+        }
+        G.text(c, "START: SEGUIR   SELECT: SALIR", w / 2f, h - 10f, 8f, G.MID, Paint.Align.CENTER)
+    }
 
+    override fun draw(c: Canvas, w: Float, h: Float) {
         if (state == 1) {
-            G.box(c, w, h, listOf("PAUSA", "START: SEGUIR", "SELECT: SALIR"), 18f)
+            drawList(c, w, h)
             return
         }
+        var done = 0
+        for (f in found) if (f) done++
+        G.text(c, "$done/$wordCount", 8f, 22f, 16f, G.DARK)
+        if (msg > 0L) G.text(c, "NO VALE", w / 2f, 22f, 16f, G.MID, Paint.Align.CENTER)
+        G.text(c, G.fmt(secs()), w - 8f, 22f, 16f, G.DARK, Paint.Align.RIGHT)
+        G.rect(c, 6f, 27f, w - 6f, 29f, G.DARK)
 
         val size = cell.toFloat()
+        val ls = if (cell >= 30) 24f else if (cell >= 17) 16f else 8f
         val selCells = HashSet<Int>()
         if (sel >= 0 && isLine(sel, cy * n + cx)) selCells.addAll(lineCells(sel, cy * n + cx))
         if (sel >= 0) selCells.add(sel)
@@ -277,7 +268,7 @@ class WordSearchScreen(val con: ConsoleView, val diff: Diff) : Screen {
                 fg = G.BG
             }
             if (bg != G.BG) G.rect(c, x, y, x + size, y + size, bg)
-            G.text(c, letters[i].toString(), x + size / 2f, y + size / 2f + size * 0.27f, size * 0.7f, fg, Paint.Align.CENTER)
+            G.text(c, letters[i].toString(), x + size / 2f, y + size / 2f + ls * 0.44f, ls, fg, Paint.Align.CENTER)
         }
         G.frame(c, ox - 2f, oy - 2f, ox + n * size + 2f, oy + n * size + 2f, 2f, G.DARK)
 
@@ -286,11 +277,6 @@ class WordSearchScreen(val con: ConsoleView, val diff: Diff) : Screen {
         G.frame(c, px, py, px + size, py + size, 2f, if (sel >= 0) G.HI else G.DARK)
         if (sel < 0) G.frame(c, px + 2f, py + 2f, px + size - 2f, py + size - 2f, 1f, G.DARK)
 
-        for (i in 0 until wordCount) {
-            val y = listTop + listY[i] + 12f
-            val col = if (found[i]) G.LIGHT else G.DARK
-            G.text(c, words[i], listX[i], y, 14f, col)
-            if (found[i]) G.rect(c, listX[i], y - 5f, listX[i] + listW[i], y - 3f, G.MID)
-        }
+        G.text(c, "START: LISTA DE PALABRAS", w / 2f, h - 8f, 8f, G.MID, Paint.Align.CENTER)
     }
 }
