@@ -7,9 +7,9 @@ enum class Key { UP, DOWN, LEFT, RIGHT, A, B, START, SELECT }
 enum class Game(val title: String, val ready: Boolean) {
     SNAKE("SNAKE", true),
     MINAS("BUSCAMINAS", true),
-    TETRIS("TETRIS", false),
-    SUDOKU("SUDOKU", false),
-    SOPA("SOPA DE LETRAS", false),
+    TETRIS("TETRIS", true),
+    SUDOKU("SUDOKU", true),
+    SOPA("SOPA DE LETRAS", true),
     CRUCI("CRUCIGRAMA", false)
 }
 

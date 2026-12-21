@@ -109,6 +109,9 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
     private val desc: Array<String> = when (game) {
         Game.SNAKE -> arrayOf("SIN PAREDES. LENTA.", "CON PAREDES. VELOCIDAD MEDIA.", "PAREDES, BLOQUES Y RÁPIDA.")
         Game.MINAS -> arrayOf("8X8 CON 9 MINAS", "10X10 CON 18 MINAS", "12X12 CON 30 MINAS")
+        Game.TETRIS -> arrayOf("EMPIEZAS EN EL NIVEL 1", "EMPIEZAS EN EL NIVEL 4", "EMPIEZAS EN EL NIVEL 7")
+        Game.SUDOKU -> arrayOf("40 NÚMEROS DE PISTA", "32 NÚMEROS DE PISTA", "26 NÚMEROS DE PISTA")
+        Game.SOPA -> arrayOf("9X9, 6 PALABRAS. SIN DIAGONALES", "11X11, 8 PALABRAS. CON DIAGONALES", "13X13, 10 PALABRAS. 8 DIRECCIONES")
         else -> arrayOf("", "", "")
     }
 
@@ -146,6 +149,9 @@ class DifficultyScreen(val con: ConsoleView, val game: Game) : Screen {
         when (game) {
             Game.SNAKE -> con.go(SnakeScreen(con, d))
             Game.MINAS -> con.go(MinesScreen(con, d))
+            Game.TETRIS -> con.go(TetrisScreen(con, d))
+            Game.SUDOKU -> con.go(SudokuScreen(con, d))
+            Game.SOPA -> con.go(WordSearchScreen(con, d))
             else -> {
             }
         }
