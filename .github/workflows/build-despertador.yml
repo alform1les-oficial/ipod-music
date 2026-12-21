@@ -1,0 +1,42 @@
+name: Build Despertador APK
+
+on:
+  push:
+    branches: [main, master]
+    paths: ['despertador/**', 'keystore/**', '.github/workflows/build-despertador.yml']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+
+      - name: Compilar APK
+        working-directory: despertador
+        run: gradle assembleDebug --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: despertador-apk
+          path: despertador/app/build/outputs/apk/debug/*.apk
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp despertador/app/build/outputs/apk/debug/app-debug.apk Despertador.apk
+          gh release delete despertador-latest --yes --cleanup-tag || true
+          gh release create despertador-latest Despertador.apk --title "Despertador (última versión)" --notes "Descarga Despertador.apk desde este enlace." --target "$GITHUB_SHA"

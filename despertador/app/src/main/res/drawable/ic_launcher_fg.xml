@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Luna creciente -->
+    <path
+        android:fillColor="#7C8CFF"
+        android:pathData="M60,30 A24,24 0 1,0 78,66 A19,19 0 1,1 60,30 Z" />
+    <!-- Estrella -->
+    <path
+        android:fillColor="#E8ECF8"
+        android:pathData="M72,34 L73.6,38.4 L78,40 L73.6,41.6 L72,46 L70.4,41.6 L66,40 L70.4,38.4 Z" />
+</vector>
